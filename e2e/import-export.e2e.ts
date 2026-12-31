@@ -54,18 +54,49 @@ test('exports text for an assistant, in either language', async ({ page }) => {
 	await page.goto('/settings/export');
 	const text = page.getByLabel('Testo da esportare');
 	await expect(text).toHaveValue(/# Scheda sanitaria: Micio/);
-	await page.getByLabel('Lingua').selectOption('en');
+	await page.locator('form').getByLabel('Lingua').selectOption('en');
 	await expect(text).toHaveValue(/# Health record: Micio/);
 	await page.getByLabel('Diario').uncheck();
 	await expect(text).not.toHaveValue(/## Diary/);
 
 	const download = page.waitForEvent('download');
-	await page.getByRole('link', { name: 'Scarica' }).click();
+	await page.getByRole('link', { name: 'Scarica', exact: true }).click();
 	const saved = readFileSync(await (await download).path(), 'utf8');
 	expect(saved).toBe(await text.inputValue());
 
 	await page.getByRole('button', { name: 'Tutto' }).click();
 	await expect(page.getByRole('button', { name: 'Tutto' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('downloads a PDF of the chosen months', async ({ page }) => {
+	// Two months with data, whatever the other tests have recorded.
+	const rows = ['Data;Pipì;Peso', '13/02/2025;3;4,15', '15/03/2025;2;4,20'];
+	await page.goto('/settings/import');
+	await page.getByLabel('Scegli un file').setInputFiles({
+		name: 'mesi.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from(rows.join('\r\n'))
+	});
+	await page.getByRole('button', { name: 'Importa 2 giorni' }).click();
+	await expect(page.getByRole('status')).toHaveText('Import completato. Giorni salvati: 2.');
+
+	await page.goto('/settings/export');
+	const months = page.getByRole('group', { name: 'Mesi da includere' });
+	await months.getByRole('button', { name: 'Tutti i mesi' }).click();
+	await months.getByRole('button', { name: 'Nessuno' }).click();
+	await expect(page.getByText('Scegli almeno un mese.')).toBeVisible();
+	await months.getByRole('button', { name: 'marzo 2025' }).click();
+	await months.getByRole('button', { name: 'febbraio 2025' }).click();
+	const waiting = page.waitForEvent('download');
+	await page.getByRole('link', { name: 'Scarica PDF' }).click();
+	const download = await waiting;
+	expect(download.suggestedFilename()).toBe('pet-health-2025-02_2025-03.pdf');
+	expect(readFileSync(await download.path(), 'latin1')).toMatch(/^%PDF-/);
+
+	expect((await page.request.get('/settings/export/report.pdf?month=1999-01')).status()).toBe(400);
+	await page.goto('/settings/import');
+	await page.getByRole('button', { name: 'Annulla import' }).click();
+	await expect(page.getByRole('status')).toHaveText('Import annullato.');
 });
 
 test('copies the text also where the browser has no clipboard interface', async ({ page }) => {

@@ -73,7 +73,7 @@ The data from before the restore stays in `/data/backups/before-restore-…`.
 ## Import and export
 
 - **More → Import from Excel or CSV** reads `.xlsx` and `.csv` files up to 10 MB. The app suggests what each column holds, shows a preview and points out rows with problems. A column named "Medicines" becomes treatments with their given doses. The last import can be undone. The same page has an empty template.
-- **More → Export** makes a Markdown text for an AI assistant or for the vet, and downloads the history as CSV or JSON.
+- **More → Export** makes a PDF report of the months you choose, with charts, history and the medicines of each day. It also makes a Markdown text for an AI assistant or for the vet, and downloads the history as CSV or JSON.
 
 ## Development
 
