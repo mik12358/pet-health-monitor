@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import * as i from './import.js';
+
+const TODAY = '2027-01-31';
+const table = (headers: string[], ...rows: i.Cell[][]): i.Table => ({
+	name: '',
+	headers,
+	rows: rows.map((cells, n) => ({ row: n + 2, cells }))
+});
+const read = (t: i.Table, order: i.DateOrder = 'dmy') =>
+	i.toDays(t, i.guessFields(t), order, TODAY);
+
+describe('dates', () => {
+	it.each([
+		['13/01/2027', '2027-01-13'],
+		['3.1.27', '2027-01-03'],
+		['2027-01-13', '2027-01-13'],
+		['13/01/2027 08:30', '2027-01-13'],
+		['mercoledì 13 gennaio 2027', '2027-01-13'],
+		['5 May 2026', '2026-05-05'],
+		[new Date('2027-01-13T00:00:00Z'), '2027-01-13'],
+		[new Date('2027-01-12T23:59:59.999Z'), '2027-01-13'],
+		['31/02/2027', null],
+		['13/01', null],
+		['ieri', null],
+		[45000, null]
+	])('%s', (cell, date) => expect(i.parseDate(cell, 'dmy')).toBe(date));
+
+	it('puts the month first only when nothing else fits', () => {
+		expect(i.detectDateOrder(['01/02/2027', '13/02/2027'])).toBe('dmy');
+		expect(i.detectDateOrder(['01/02/2027', '01/13/2027'])).toBe('mdy');
+		expect(i.detectDateOrder(['01/02/2027'])).toBe('dmy');
+	});
+});
+
+it.each([
+	['4,15', 4150],
+	[4.15, 4150],
+	['4.15 kg', 4150],
+	['4.150 g', 4150],
+	[4150, 4150],
+	['', null],
+	['n.r.', null],
+	[35, undefined],
+	['tanto', undefined]
+])('weight %s', (cell, grams) => expect(i.parseImportedWeight(cell)).toBe(grams));
+
+it.each([
+	[3, 3],
+	['2', 2],
+	['x', 1],
+	['no', 0],
+	[0, 0],
+	['-', null],
+	[null, null],
+	['tante', undefined],
+	[2.5, undefined]
+])('count %s', (cell, count) => expect(i.parseCount(cell)).toBe(count));
+
+it('reads several foods in a cell', () => {
+	expect(i.parseFoods('Umido renal 80 g; Crocchette (30) + Snack')).toEqual([
+		{ food: 'Umido renal', grams: 80 },
+		{ food: 'Crocchette', grams: 30 },
+		{ food: 'Snack', grams: null }
+	]);
+});
+
+describe('columns', () => {
+	it('are recognised in Italian and English', () => {
+		const t = table([
+			'Data',
+			'Pipì',
+			'Cacche',
+			'Peso (kg)',
+			'Cibo',
+			'Grammi',
+			'Vomito',
+			'Note',
+			'Colore'
+		]);
+		expect(i.guessFields(t)).toEqual([
+			'date',
+			'pee',
+			'poop',
+			'weight',
+			'food',
+			'grams',
+			'episode',
+			'notes',
+			'ignore'
+		]);
+		expect(i.guessFields(table(['Date', 'Blood in urine', 'Pee', 'Weight']))).toEqual([
+			'date',
+			'episode',
+			'pee',
+			'weight'
+		]);
+	});
+	it('follow the choice of the last import, and find dates by content', () => {
+		const t = table(['A', 'Colore'], ['13/01/2027', 'rosso']);
+		expect(i.guessFields(t, { Colore: 'titled_note' })).toEqual(['date', 'titled_note']);
+	});
+});
+
+describe('days', () => {
+	it('keep zero apart from not recorded', () => {
+		const { days } = read(table(['Data', 'Pipì', 'Cacche'], ['13/01/2027', 0, null]));
+		expect(days[0]).toMatchObject({ date: '2027-01-13', pee: 0, poop: null });
+	});
+	it('add up rows of the same day', () => {
+		const t = table(
+			['Data', 'Pipì', 'Cibo', 'Grammi', 'Vomito', 'Note'],
+			['13/01/2027', 1, 'Umido', 80, null, 'a'],
+			['13/01/2027', 2, 'Secco', 20, 'schiuma', 'b']
+		);
+		const { days, mergedRows } = read(t);
+		expect(mergedRows).toBe(1);
+		expect(days).toEqual([
+			{
+				date: '2027-01-13',
+				pee: 3,
+				poop: null,
+				weight: null,
+				notes: ['a', 'b'],
+				meals: [
+					{ food: 'Umido', grams: 80 },
+					{ food: 'Secco', grams: 20 }
+				],
+				episodes: [{ type: 'vomit', notes: 'schiuma' }]
+			}
+		]);
+	});
+	it('leave out rows with problems and say where they are', () => {
+		const t = table(
+			['Data', 'Pipì', 'Peso'],
+			['13/01/2027', 'boh', '900'],
+			['01/02/2027', 1, null],
+			['', 1, null],
+			['14/01/2027', 1, 4]
+		);
+		const { days, problems } = read(t);
+		expect(days.map((d) => d.date)).toEqual(['2027-01-14']);
+		expect(problems.map((p) => [p.row, p.reason])).toEqual([
+			[2, 'count'],
+			[3, 'future'],
+			[4, 'date']
+		]);
+	});
+});

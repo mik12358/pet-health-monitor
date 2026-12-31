@@ -59,30 +59,35 @@ type Treatment = ReturnType<typeof treatments>[number];
 /** A treatment without an end that starts off is given only when needed: no dose is expected. */
 const onlyWhenNeeded = (t: Pick<Treatment, 'startsOn' | 'endDate'>) => !t.startsOn && !t.endDate;
 
+/** The doses from `start` to `end`: given, skipped, and planned but not recorded before `today`. */
+export function countDoses(t: Treatment, start: LocalDate, end: LocalDate, today: LocalDate) {
+	const doses = t.doses.filter(({ date }) => date >= start && date <= end);
+	const taken = doses.filter((d) => d.status === 'taken').length;
+	const recorded = new Set(doses.map((d) => `${d.date} ${d.slot}`));
+	// Today is not over, so its doses are not missing yet.
+	const limits = [end, addDays(today, -1), t.endDate ?? end].sort();
+	const first = start > t.startDate ? start : t.startDate;
+	let missing = 0;
+	for (let i = 0; i <= daysBetween(first, limits[0]) && !onlyWhenNeeded(t); i++) {
+		const date = addDays(first, i);
+		missing += plannedTimes(t, scheduleOn(t.schedules, date), date).filter(
+			(slot) => !recorded.has(`${date} ${slot}`)
+		).length;
+	}
+	return { taken, skipped: doses.length - taken, missing };
+}
+
 /** The treatments with their progress and a summary of the doses, for the page that manages them. */
 export function overview(db: Db, petId: string, today: LocalDate) {
 	return treatments(db, petId).map(({ schedules, doses, ...t }) => {
 		const { dose, times, everyDays } = schedules[schedules.length - 1];
-		const taken = doses.filter((d) => d.status === 'taken').length;
-		let missing = 0;
-		// Today is not over, so its doses are not missing yet.
-		const last = t.endDate && t.endDate < today ? t.endDate : addDays(today, -1);
-		const recorded = new Set(doses.map((d) => `${d.date} ${d.slot}`));
-		for (let i = 0; i <= daysBetween(t.startDate, last) && !onlyWhenNeeded(t); i++) {
-			const date = addDays(t.startDate, i);
-			missing += plannedTimes(t, scheduleOn(schedules, date), date).filter(
-				(slot) => !recorded.has(`${date} ${slot}`)
-			).length;
-		}
 		return {
 			...t,
 			dose,
 			times,
 			everyDays,
 			progress: progress(t, today),
-			taken,
-			skipped: doses.length - taken,
-			missing
+			...countDoses({ ...t, schedules, doses }, t.startDate, today, today)
 		};
 	});
 }

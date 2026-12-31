@@ -8,6 +8,8 @@
 	const links = [
 		{ href: resolve('/settings/profile'), label: m.profile },
 		{ href: resolve('/settings/defaults'), label: m.defaults },
+		{ href: resolve('/settings/import'), label: m.data_import },
+		{ href: resolve('/settings/export'), label: m.data_export },
 		{ href: resolve('/settings/account'), label: m.account },
 		{ href: resolve('/settings/install'), label: m.install },
 		{ href: resolve('/settings/backup'), label: m.backup }

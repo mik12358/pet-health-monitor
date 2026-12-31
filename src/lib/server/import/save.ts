@@ -1,0 +1,253 @@
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { LocalDate } from '#lib/domain/dates.js';
+import type { ImportedDay } from '#lib/domain/import.js';
+import type { Db } from '../db/connect.js';
+import {
+	day,
+	dayNote,
+	defaultMeal,
+	doseLog,
+	episode,
+	food,
+	importBatch,
+	meal,
+	treatment
+} from '../db/schema.js';
+import { findOrAddFood } from '../services/defaults.js';
+
+// Ids are random and times can be equal, so the order is the one in which rows were added.
+const latestFirst = sql`import_batch.rowid desc`;
+
+/** What to do with days that already hold something. */
+export const policies = ['skip', 'complete', 'replace'] as const;
+export type Policy = (typeof policies)[number];
+
+type Values = Pick<typeof day.$inferSelect, 'peeCount' | 'poopCount' | 'weightGrams' | 'notes'>;
+type Change = {
+	date: LocalDate;
+	created: boolean;
+	before: Partial<Values>;
+	after: Partial<Values>;
+	mealsAdded: string[];
+	mealsRemoved: (typeof meal.$inferSelect)[];
+	episodesAdded: string[];
+	episodesRemoved: (typeof episode.$inferSelect)[];
+};
+type Changes = { days: Change[]; foodsAdded: string[] };
+
+/** The dates that already hold something. */
+export function recordedDates(db: Db, petId: string): Set<LocalDate> {
+	const dates = [
+		...[day, meal, dayNote, episode].flatMap((table) =>
+			db.selectDistinct({ date: table.date }).from(table).where(eq(table.petId, petId)).all()
+		),
+		...db
+			.selectDistinct({ date: doseLog.date })
+			.from(doseLog)
+			.innerJoin(treatment, eq(treatment.id, doseLog.treatmentId))
+			.where(eq(treatment.petId, petId))
+			.all()
+	];
+	return new Set(dates.map(({ date }) => date));
+}
+
+/** Saves every day or, if anything fails, none. */
+export function saveImport(
+	db: Db,
+	petId: string,
+	source: { fileName: string; mapping: Record<string, string> },
+	days: ImportedDay[],
+	policy: Policy
+) {
+	return db.transaction((tx) => {
+		const inside = tx as unknown as Db;
+		const recorded = recordedDates(inside, petId);
+		const todo = days.filter(({ date }) => policy !== 'skip' || !recorded.has(date));
+		const knownFoods = new Set(
+			tx
+				.select({ id: food.id })
+				.from(food)
+				.all()
+				.map(({ id }) => id)
+		);
+		const foods = new Map<string, string>();
+		const foodId = (name: string) => {
+			const key = name.toLowerCase();
+			const id = foods.get(key) ?? findOrAddFood(inside, name, 'other').id;
+			foods.set(key, id);
+			return id;
+		};
+		const batch = tx
+			.insert(importBatch)
+			.values({ petId, ...source, rowCount: todo.length })
+			.returning()
+			.get();
+
+		const changes = todo.map((item): Change => {
+			const { date } = item;
+			const thisDay = and(eq(day.petId, petId), eq(day.date, date));
+			const row = tx.select().from(day).where(thisDay).get();
+			const wanted: Values = {
+				peeCount: item.pee,
+				poopCount: item.poop,
+				weightGrams: item.weight,
+				notes: item.notes.join('\n') || null
+			};
+			const before: Partial<Values> = {};
+			const after: Partial<Values> = {};
+			// An empty cell never erases a value.
+			for (const key of Object.keys(wanted) as (keyof Values)[]) {
+				const old = row?.[key] ?? null;
+				if (wanted[key] === null || (policy !== 'replace' && old !== null)) continue;
+				Object.assign(before, { [key]: old });
+				Object.assign(after, { [key]: wanted[key] });
+			}
+			const created = !recorded.has(date);
+			// A day that comes only from the file is complete: today's defaults do not apply to it.
+			const values = { ...after, ...(created && { confirmedAt: new Date() }) };
+			if (Object.keys(values).length) {
+				tx.insert(day)
+					.values({ petId, date, importBatchId: batch.id, ...values })
+					.onConflictDoUpdate({ target: [day.petId, day.date], set: values })
+					.run();
+			}
+
+			const meals = tx
+				.select()
+				.from(meal)
+				.where(and(eq(meal.petId, petId), eq(meal.date, date)))
+				.all();
+			const useMeals =
+				item.meals.length > 0 && (policy === 'replace' || !meals.some((one) => one.given));
+			const mealsRemoved = useMeals && policy === 'replace' ? meals : [];
+			for (const { id } of mealsRemoved) tx.delete(meal).where(eq(meal.id, id)).run();
+
+			const episodes = tx
+				.select()
+				.from(episode)
+				.where(and(eq(episode.petId, petId), eq(episode.date, date)))
+				.all();
+			const useEpisodes =
+				item.episodes.length > 0 && (policy === 'replace' || episodes.length === 0);
+			const episodesRemoved = useEpisodes ? episodes : [];
+			for (const { id } of episodesRemoved) tx.delete(episode).where(eq(episode.id, id)).run();
+
+			return {
+				date,
+				created,
+				before,
+				after,
+				mealsRemoved,
+				episodesRemoved,
+				mealsAdded: (useMeals ? item.meals : []).map(
+					(one) =>
+						tx
+							.insert(meal)
+							.values({ petId, date, foodId: foodId(one.food), gramsOffered: one.grams })
+							.returning()
+							.get().id
+				),
+				episodesAdded: (useEpisodes ? item.episodes : []).map(
+					(one) =>
+						tx
+							.insert(episode)
+							.values({ petId, date, ...one })
+							.returning()
+							.get().id
+				)
+			};
+		});
+		const foodsAdded = [...foods.values()].filter((id) => !knownFoods.has(id));
+		tx.update(importBatch)
+			.set({ changes: { days: changes, foodsAdded } satisfies Changes })
+			.where(eq(importBatch.id, batch.id))
+			.run();
+		return { days: todo.length };
+	});
+}
+
+export function listImports(db: Db, petId: string) {
+	return db
+		.select({
+			id: importBatch.id,
+			fileName: importBatch.fileName,
+			days: importBatch.rowCount,
+			createdAt: importBatch.createdAt,
+			revertedAt: importBatch.revertedAt
+		})
+		.from(importBatch)
+		.where(eq(importBatch.petId, petId))
+		.orderBy(latestFirst)
+		.all();
+}
+
+/** The fields chosen in past imports, by column title. The latest choice wins. */
+export function knownMapping(db: Db, petId: string): Record<string, string> {
+	const past = db
+		.select({ mapping: importBatch.mapping })
+		.from(importBatch)
+		.where(eq(importBatch.petId, petId))
+		.orderBy(sql`rowid`)
+		.all();
+	return Object.assign({}, ...past.map(({ mapping }) => mapping ?? {})) as Record<string, string>;
+}
+
+/** The import that can be undone: only the latest, so that undoing never crosses another one. */
+export function lastImport(db: Db, petId: string) {
+	return db
+		.select()
+		.from(importBatch)
+		.where(and(eq(importBatch.petId, petId), isNull(importBatch.revertedAt)))
+		.orderBy(latestFirst)
+		.limit(1)
+		.get();
+}
+
+/** Puts days back as they were. A value changed by hand after the import stays. */
+export function undoImport(db: Db, petId: string, id: string) {
+	return db.transaction((tx) => {
+		const batch = lastImport(tx as unknown as Db, petId);
+		if (batch?.id !== id) return false;
+		const { days, foodsAdded } = batch.changes as Changes;
+		for (const change of days) {
+			const { date } = change;
+			if (change.mealsAdded.length)
+				tx.delete(meal).where(inArray(meal.id, change.mealsAdded)).run();
+			if (change.episodesAdded.length) {
+				tx.delete(episode).where(inArray(episode.id, change.episodesAdded)).run();
+			}
+			for (const row of change.mealsRemoved)
+				tx.insert(meal).values(row).onConflictDoNothing().run();
+			for (const row of change.episodesRemoved) {
+				tx.insert(episode).values(row).onConflictDoNothing().run();
+			}
+
+			const thisDay = and(eq(day.petId, petId), eq(day.date, date));
+			const row = tx.select().from(day).where(thisDay).get();
+			if (!row) continue;
+			const restored = { ...row };
+			for (const key of Object.keys(change.after) as (keyof Values)[]) {
+				if (row[key] === change.after[key]) Object.assign(restored, { [key]: change.before[key] });
+			}
+			const isEmpty =
+				restored.peeCount === null &&
+				restored.poopCount === null &&
+				restored.weightGrams === null &&
+				restored.notes === null;
+			if (change.created && isEmpty) tx.delete(day).where(thisDay).run();
+			else
+				tx.update(day)
+					.set({ ...restored, importBatchId: null })
+					.where(thisDay)
+					.run();
+		}
+		for (const foodId of foodsAdded) {
+			const used =
+				tx.select().from(meal).where(eq(meal.foodId, foodId)).limit(1).get() ??
+				tx.select().from(defaultMeal).where(eq(defaultMeal.foodId, foodId)).limit(1).get();
+			if (!used) tx.delete(food).where(eq(food.id, foodId)).run();
+		}
+		tx.update(importBatch).set({ revertedAt: new Date() }).where(eq(importBatch.id, id)).run();
+		return true;
+	});
+}

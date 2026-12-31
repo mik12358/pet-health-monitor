@@ -2,7 +2,7 @@
 
 Diario quotidiano della salute del gatto: pasti, medicine, pipì, cacche, peso, note ed episodi. App web in italiano e inglese, pensata per il telefono e comoda anche da PC.
 
-**Stato: fase 2.** Si possono registrare le giornate, le medicine e i cicli di cura. Import, export e grafici arrivano con le fasi successive.
+**Stato: fase 3.** Si possono registrare le giornate, le medicine e i cicli di cura, importare un diario da Excel o CSV ed esportarlo. I grafici arrivano con la fase successiva.
 
 ## Avvio su Debian
 
@@ -65,6 +65,11 @@ docker compose up -d
 ```
 
 I dati presenti prima del ripristino restano in `/data/backups/before-restore-…`.
+
+## Import ed export
+
+- **Altro → Importa da Excel o CSV** legge file `.xlsx` e `.csv` fino a 10 MB. L'app propone che cosa contiene ogni colonna, mostra un'anteprima e segnala le righe con problemi. L'ultimo import si può annullare. Dalla stessa pagina si scarica un modello vuoto.
+- **Altro → Esporta** crea un testo Markdown per un assistente AI o per il veterinario, e scarica lo storico in CSV o JSON.
 
 ## Sviluppo
 

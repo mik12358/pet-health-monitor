@@ -57,7 +57,11 @@ export const importBatch = sqliteTable('import_batch', {
 	fileName: text('file_name').notNull(),
 	rowCount: integer('row_count').notNull(),
 	createdAt: createdAt(),
-	revertedAt: integer('reverted_at', { mode: 'timestamp_ms' })
+	revertedAt: integer('reverted_at', { mode: 'timestamp_ms' }),
+	// The field chosen for each column title, proposed again for the next file.
+	mapping: text('mapping', { mode: 'json' }).$type<Record<string, string>>(),
+	// What the import changed, day by day, so that it can be undone.
+	changes: text('changes', { mode: 'json' }).$type<unknown>()
 });
 
 export const day = sqliteTable(

@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import { age, type LocalDate } from '#lib/domain/dates.js';
+import type { ImportField, Problem } from '#lib/domain/import.js';
 import type { progress } from '#lib/domain/cycle.js';
 import type {
 	conditionStatuses,
@@ -72,3 +73,25 @@ export function progressLabel({ phase, day, total, left }: ReturnType<typeof pro
 export function doseLabel(dose: number, unit: string, locale: string): string {
 	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(dose)} ${unit}`;
 }
+
+export const fieldLabels: Record<ImportField, () => string> = {
+	ignore: m.field_ignore,
+	date: m.field_date,
+	pee: m.field_pee,
+	poop: m.field_poop,
+	weight: m.field_weight,
+	food: m.field_food,
+	grams: m.field_grams,
+	food_column: m.field_food_column,
+	episode: m.field_episode,
+	notes: m.field_notes,
+	titled_note: m.field_titled_note
+};
+export const problemLabels: Record<Problem['reason'], () => string> = {
+	date: m.import_problem_date,
+	future: m.import_problem_future,
+	count: m.import_problem_count,
+	weight: m.import_problem_weight,
+	grams: m.import_problem_grams,
+	grams_without_food: m.import_problem_grams_without_food
+};
