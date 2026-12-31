@@ -14,10 +14,13 @@
 	let { data, form }: PageProps = $props();
 
 	const pet = $derived(data.pet);
-	const problem = $derived(form && 'message' in form ? form.message : undefined);
+	let editing = $state<string>(); // the id of a condition, or "new"
+	const failed = $derived(form && 'message' in form ? form.message : undefined);
+	// The answer goes under the form that was sent.
+	const problem = $derived(editing ? undefined : failed);
+	const conditionProblem = $derived(editing ? failed : undefined);
 	const done = $derived(form && 'done' in form ? form.done : undefined);
 	let preview = $state<string>();
-	let editing = $state<string>(); // the id of a condition, or "new"
 	const neutered = $derived(pet?.neutered === true ? 'yes' : pet?.neutered === false ? 'no' : '');
 </script>
 
@@ -146,7 +149,7 @@
 		action="?/condition"
 		class="flex flex-col gap-3"
 		{@attach enhance(() => async ({ result, update }) => {
-			await update();
+			await update({ reset: false });
 			if (result.type === 'success') editing = undefined;
 		})}
 	>
@@ -178,6 +181,7 @@
 			<textarea class="field" name="notes" rows="3" maxlength="5000" value={item?.notes ?? ''}
 			></textarea>
 		</label>
+		<FormMessage message={conditionProblem} />
 		<div class="flex gap-2">
 			<button class="button">{m.save()}</button>
 			<button type="button" class="button-quiet" onclick={() => (editing = undefined)}>

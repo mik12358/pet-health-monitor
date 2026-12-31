@@ -138,14 +138,14 @@ export function setDose(
 		(d) => d.treatmentId === treatmentId && d.slot === slot
 	);
 	const source = db.select().from(treatment).where(eq(treatment.id, treatmentId)).get();
-	if (!known || !source) return;
+	if (!known || !source) return false;
 	if (!taken && onlyWhenNeeded(source)) {
 		db.delete(doseLog)
 			.where(
 				and(eq(doseLog.treatmentId, treatmentId), eq(doseLog.date, date), eq(doseLog.slot, slot))
 			)
 			.run();
-		return;
+		return true;
 	}
 	const status = taken ? 'taken' : 'skipped';
 	db.insert(doseLog)
@@ -155,6 +155,7 @@ export function setDose(
 			set: { status }
 		})
 		.run();
+	return true;
 }
 
 /** Finds a medicine by name and unit, whatever the capitals, or adds it. */

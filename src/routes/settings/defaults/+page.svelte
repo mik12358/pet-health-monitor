@@ -21,7 +21,7 @@
 	const closeWhenSaved: SubmitFunction =
 		() =>
 		async ({ result, update }) => {
-			await update();
+			await update({ reset: false });
 			if (result.type === 'success') editing = undefined;
 		};
 </script>

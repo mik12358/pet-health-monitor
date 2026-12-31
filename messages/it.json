@@ -219,8 +219,8 @@
 	"import_problem_count": "numero non valido",
 	"import_problem_weight": "peso improbabile",
 	"import_problem_grams": "grammi non validi",
-	"import_problem_grams_without_food": "grammi senza una colonna con il cibo",
-	"import_more": "e altre {count}",
+	"import_problem_grams_without_food": "grammi senza il nome del cibo",
+	"import_more": "e altri {count} problemi",
 	"import_first_days": "Primi {count} giorni",
 	"import_nothing": "Nessun giorno da importare. Controlla che una colonna sia la data.",
 	"import_save": "Importa {days} giorni",
@@ -340,5 +340,9 @@
 	"close": "Chiudi",
 	"offline_no_day": "Questo giorno non è salvato sul dispositivo. Aprilo quando torna la connessione.",
 	"offline_no_copy": "Su questo dispositivo non c'è ancora una copia del diario. Apri l'app una volta con la connessione.",
-	"guide": "Guida"
+	"guide": "Guida",
+	"error_gone": "Questa voce è stata cambiata o tolta nel frattempo. Controlla il giorno.",
+	"sync_server": "Il server non riesce a salvare",
+	"import_problem_long_notes": "note troppo lunghe",
+	"medicine_change_hint": "Nome e unità valgono anche per le dosi già registrate. Per passare a un'altra medicina, chiudi questa cura e creane una nuova."
 }

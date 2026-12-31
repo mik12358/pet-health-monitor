@@ -29,24 +29,36 @@ function store(record: DayRecord) {
 	}
 }
 
+function readRecord(key: string) {
+	try {
+		return JSON.parse(localStorage.getItem(key) ?? 'null') as DayRecord | null;
+	} catch {
+		return null;
+	}
+}
+
 /** What was recorded on this device and has not reached the server yet. */
 class Outbox {
 	records = $state.raw<DayRecord[]>([]);
 	/** Why the records are waiting, if they are. */
-	trouble = $state<'offline' | 'signed-out'>();
+	trouble = $state<'offline' | 'signed-out' | 'server'>();
 	/** What the server said about a record that it can't accept. */
 	refused = $state<string>();
 	/** Called with each day that comes back from the server. */
 	onSaved: ((day: Day) => void) | undefined;
 	#sending: Promise<void> | undefined;
+	#current: DayRecord | undefined;
 
 	/** Finds the records left from an earlier visit. */
 	load() {
 		const known = new Set(this.records.map(({ id }) => id));
 		const found = Object.keys(localStorage)
 			.filter((key) => key.startsWith(PREFIX) && !known.has(key.slice(PREFIX.length)))
-			.map((key) => JSON.parse(localStorage.getItem(key)!) as DayRecord);
+			.map(readRecord)
+			.filter((record) => record !== null);
 		this.records = [...this.records, ...found].sort((a, b) => (a.id < b.id ? -1 : 1));
+		// New ids come after these, even if the clock of the device was moved back.
+		last = Math.max(last, Number.parseInt(this.records.at(-1)?.id ?? '0', 10));
 	}
 
 	/** Shows and stores a change at once, then sends it. Returns what is wrong with it, if anything. */
@@ -55,12 +67,13 @@ class Outbox {
 		if (error) return problemOf(error);
 		const record = { ...change, id: newId() };
 		store(record);
-		const old = this.records
-			.slice(this.#sending ? 1 : 0)
-			.filter(
-				({ action, date }) =>
-					REPLACED.includes(action) && action === record.action && date === record.date
-			);
+		const old = this.records.filter(
+			(one) =>
+				one !== this.#current &&
+				REPLACED.includes(one.action) &&
+				one.action === record.action &&
+				one.date === record.date
+		);
 		for (const one of old) this.#remove(one);
 		this.records = [...this.records, record];
 		void this.send();
@@ -83,9 +96,13 @@ class Outbox {
 	}
 
 	async #sendAll() {
+		// Records that the server can't take now. They stay for the next time, without holding the rest.
+		const later: DayRecord[] = [];
 		try {
-			while (this.records.length) {
-				const record = this.records[0];
+			for (;;) {
+				const record = this.records.find((one) => !later.includes(one));
+				if (!record) break;
+				this.#current = record;
 				const response = await fetch(resolve('/api/record'), {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
@@ -96,20 +113,24 @@ class Outbox {
 					this.trouble = 'signed-out';
 					return;
 				}
-				if (response.status === 400) {
-					this.refused = ((await response.json()) as { message: string }).message;
-					this.#remove(record);
+				// 425: a day that has not started yet for the server, whose clock is a little behind.
+				if (response.status === 500 || response.status === 425) {
+					later.push(record);
 					continue;
 				}
-				if (!response.ok) throw new Error(String(response.status));
-				const { day } = (await response.json()) as { day: Day };
+				if (!response.ok && response.status !== 400) throw new Error(String(response.status));
+				const { day, message } = (await response.json()) as { day?: Day; message?: string };
+				if (message) this.refused = message;
 				this.#remove(record);
+				if (!day) continue;
 				rememberDay(day);
 				this.onSaved?.(day);
 			}
-			this.trouble = undefined;
+			this.trouble = later.length ? 'server' : undefined;
 		} catch {
 			this.trouble = 'offline';
+		} finally {
+			this.#current = undefined;
 		}
 	}
 }

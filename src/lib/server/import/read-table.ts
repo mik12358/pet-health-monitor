@@ -56,9 +56,9 @@ function decode(bytes: Uint8Array): string | null {
 	}
 }
 
-/** The separator used most in the first line. A guess over all lines trips on decimal commas. */
+/** The separator used most in the first line that has one, below any title. A guess over all lines trips on decimal commas. */
 function delimiterOf(text: string) {
-	const line = text.split(/\r?\n/).find((one) => one.trim()) ?? '';
+	const line = text.split(/\r?\n/).find((one) => /[;\t,|]/.test(one)) ?? '';
 	const count = (separator: string) => line.split(separator).length;
 	return [';', '\t', ',', '|'].reduce((best, one) => (count(one) > count(best) ? one : best));
 }

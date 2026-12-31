@@ -49,3 +49,9 @@ it('refuses what it cannot read', async () => {
 	expect(await readTables(bytes('\n\n'))).toBe('empty');
 	expect(await readTables(new Uint8Array(11 * 1024 * 1024))).toBe('too_big');
 });
+
+it('finds the separator of a CSV below a title', async () => {
+	expect(await readTables(bytes('Diario del gatto\nData;Peso\n13/01/2027;4,15'))).toMatchObject([
+		{ headers: ['Data', 'Peso'], rows: [{ row: 3, cells: ['13/01/2027', '4,15'] }] }
+	]);
+});

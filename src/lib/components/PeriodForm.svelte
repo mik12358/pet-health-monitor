@@ -61,6 +61,7 @@
 				type="date"
 				name="start"
 				required
+				min="1990-01-01"
 				max={period.today}
 				value={period.start}
 				onchange={update}

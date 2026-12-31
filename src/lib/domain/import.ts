@@ -34,7 +34,7 @@ export type Problem = {
 	row: number;
 	header: string;
 	value: string;
-	reason: 'date' | 'future' | 'count' | 'weight' | 'grams' | 'grams_without_food';
+	reason: 'date' | 'future' | 'count' | 'weight' | 'grams' | 'grams_without_food' | 'long_notes';
 };
 
 const NOT_RECORDED = /^(|-+|–|—|\?|n\.?\s?r\.?|n\.?\s?d\.?|n\/a|null)$/i;
@@ -122,11 +122,18 @@ const parseGrams = (cell: Cell) => {
 
 /** Foods in one cell, such as "Umido renal 80 g; Crocchette 30". */
 export function parseFoods(cell: Cell): { food: string; grams: number | null }[] {
+	// A comma separates foods only next to a quantity, because it can also be part of a name.
 	return cellText(cell)
+		.replace(/(\d\s*(?:g|gr|grammi|grams)?)\s*,(?:\s*(?=\p{L})|\s+(?=\d))/giu, '$1;')
+		.replace(/,\s*(?=\d+(?:[.,]\d+)?\s*(?:g|gr|grammi|grams)\s)/gi, ';')
 		.split(/[;+\n]/)
 		.map((part) => part.trim())
-		.filter(Boolean)
+		.filter((part) => part && !NO.test(part))
 		.map((part) => {
+			const first = /^(\d+(?:[.,]\d+)?)\s*(?:g|gr|grammi|grams)\s+(?:di\s+|of\s+)?(.+)$/i.exec(
+				part
+			);
+			if (first) part = `${first[2]} ${first[1]}`;
 			const match = /^(.+?)[\s:,(]+(\d+(?:[.,]\d+)?)\s*(?:g|gr|grammi|grams)?\)?$/i.exec(part);
 			const grams = match ? Number(match[2].replace(',', '.')) : null;
 			return match && grams !== null && grams <= 2000
@@ -139,11 +146,18 @@ const guesses: [RegExp, ImportField][] = [
 	[/^(data|date|giorno|day)\b/i, 'date'],
 	[/\b(pip[iì]|urin\w*|minzion\w*|pee)/i, 'pee'],
 	[/\b(cacc\w*|fec[ei]|pup[uù]|poop|stools?)/i, 'poop'],
+	[/\bpeso\b.*\b(cib|papp|past|aliment|crocc|umid|secc)/i, 'grams'],
 	[/\b(peso|weight)\b/i, 'weight'],
 	[/\b(vomit\w*|diarr\w*|episod\w*)/i, 'episode'],
 	[/\b(gramm\w*|grams?|quantit\w*|amount)/i, 'grams'],
 	[/\b(cib[oi]|papp[ae]|past[oi]|aliment\w*|foods?|meals?)\b/i, 'food'],
-	[/\b(note?s?|osservazion\w*|comment\w*)\b/i, 'notes']
+	[/^(umid|secc|crocch|bustin|scatolett|snack|wet|dry|kibble)/i, 'food_column'],
+	// Kept as text, with its title, because a treatment can't be told from a cell.
+	[
+		/\b(farmac\w*|medicin\w*|terapi\w*|integrator\w*|visit\w*|veterinari\w*|medication\w*|supplements?|vet)\b/i,
+		'titled_note'
+	],
+	[/\b(not[aei]|notes|osservazion\w*|comment\w*)\b/i, 'notes']
 ];
 
 /** A field for every column, from past imports and then from the titles. */
@@ -153,6 +167,20 @@ export function guessFields(table: Table, known: Record<string, string> = {}): I
 		// Blood in the urine is an episode, even if the title names the urine.
 		if (!before && /sangu|blood/i.test(header)) return 'episode';
 		return before ?? guesses.find(([pattern]) => pattern.test(header))?.[1] ?? 'ignore';
+	});
+	// A title such as "Consistenza feci" names the poop, but its cells hold words.
+	const parsers = {
+		pee: parseCount,
+		poop: parseCount,
+		weight: parseImportedWeight,
+		food_column: parseGrams
+	};
+	fields.forEach((field, i) => {
+		if (known[table.headers[i]] || !(field in parsers)) return;
+		const cells = table.rows.map((row) => row.cells[i] ?? null).filter((cell) => cellText(cell));
+		const read = parsers[field as keyof typeof parsers];
+		const wrong = cells.filter((cell) => read(cell) === undefined).length;
+		if (wrong > cells.length / 2) fields[i] = field === 'food_column' ? 'food' : 'titled_note';
 	});
 	for (const single of ['date', 'pee', 'poop', 'weight'] as const) {
 		const first = fields.indexOf(single);
@@ -178,6 +206,17 @@ function episodeType(header: string): string {
 	];
 	return known.find(([pattern]) => pattern.test(header))?.[1] ?? header.slice(0, 60);
 }
+
+const UNIT_AT_END = /(?<=\S)\s*[([]?\b(?:g|gr|grammi|grams)\b\.?[)\]]?\s*$/i;
+
+const hasContent = (day: ImportedDay) =>
+	day.pee !== null ||
+	day.poop !== null ||
+	day.weight !== null ||
+	day.notes.length + day.meals.length + day.episodes.length > 0;
+
+/** The most that the note of a day can hold. */
+const MAX_NOTES = 5000;
 
 /** Turns rows into days. A row with a problem is left out whole, and rows of one day are added up. */
 export function toDays(table: Table, fields: ImportField[], order: DateOrder, today: LocalDate) {
@@ -219,17 +258,22 @@ export function toDays(table: Table, fields: ImportField[], order: DateOrder, to
 				if (weight === undefined) wrong(i, 'weight');
 				else next.weight = weight;
 			} else if (field === 'food') {
+				sawFood = true;
+				const grams = parseNumber(cell, 'g|gr|grammi|grams');
+				if (grams !== null) {
+					if (grams) wrong(i, 'grams_without_food');
+					return;
+				}
 				const foods = parseFoods(cell);
 				next.meals.push(...foods);
 				lastMeal = foods.at(-1);
-				sawFood = true;
 			} else if (field === 'grams' || field === 'food_column') {
 				const grams = parseGrams(cell);
 				if (grams === undefined) wrong(i, 'grams');
 				else if (field === 'food_column') {
-					if (grams) next.meals.push({ food: header.slice(0, 80), grams });
-				} else if (!sawFood) wrong(i, 'grams_without_food');
-				else if (lastMeal && grams !== null) lastMeal.grams ??= grams;
+					if (grams) next.meals.push({ food: header.replace(UNIT_AT_END, '').slice(0, 80), grams });
+				} else if (lastMeal) lastMeal.grams ??= grams;
+				else if (grams || !sawFood) wrong(i, 'grams_without_food');
 			} else if (field === 'episode' && text) {
 				const count = parseCount(cell);
 				const type = episodeType(header);
@@ -238,6 +282,10 @@ export function toDays(table: Table, fields: ImportField[], order: DateOrder, to
 			} else if (field === 'notes' && text) next.notes.push(text);
 			else if (field === 'titled_note' && text) next.notes.push(`${header}: ${text}`);
 		});
+
+		const noteColumn = fields.findIndex((field) => field === 'notes' || field === 'titled_note');
+		const notes = [...((date && days.get(date)?.notes) || []), ...next.notes];
+		if (notes.join('\n').length > MAX_NOTES) wrong(noteColumn, 'long_notes');
 
 		if (found.length || !date) {
 			problems.push(...found);
@@ -259,7 +307,8 @@ export function toDays(table: Table, fields: ImportField[], order: DateOrder, to
 		day.episodes.push(...next.episodes);
 	}
 	return {
-		days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
+		// A row with a date alone, often prepared in advance, says nothing about that day.
+		days: [...days.values()].filter(hasContent).sort((a, b) => a.date.localeCompare(b.date)),
 		problems,
 		mergedRows: used - days.size
 	};

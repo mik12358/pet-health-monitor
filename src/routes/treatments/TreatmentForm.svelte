@@ -74,6 +74,7 @@
 			{/each}
 		</datalist>
 	</label>
+	{#if isKept}<p class="text-sm text-muted">{m.medicine_change_hint()}</p>{/if}
 	<div class="grid grid-cols-3 gap-3">
 		<label class="label">
 			{m.dose()}

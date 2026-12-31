@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { beforeNavigate } from '$app/navigation';
 	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Counter from '#lib/components/Counter.svelte';
@@ -40,10 +41,14 @@
 	let latest = $derived(saved);
 	const day = $derived(outbox.apply(latest));
 	onMount(() => {
-		outbox.onSaved = (fresh) => {
+		const update = (fresh: Day) => {
 			if (fresh.date === latest.date) latest = fresh;
 		};
-		return () => (outbox.onSaved = undefined);
+		outbox.onSaved = update;
+		return () => {
+			clearTimeout(typing);
+			if (outbox.onSaved === update) outbox.onSaved = undefined;
+		};
 	});
 	const locale = getLocale();
 	const isToday = $derived(day.date === today);
@@ -61,6 +66,7 @@
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const form = event.target as HTMLFormElement;
+		settle(form);
 		const submitter = event.submitter as HTMLButtonElement | null;
 		const address = submitter?.getAttribute('formaction') ?? form.getAttribute('action') ?? '';
 		const { date, ...fields } = Object.fromEntries(new FormData(form)) as Record<string, string>;
@@ -69,10 +75,20 @@
 		if (!problem && form.hasAttribute('data-closes')) close();
 	}
 
+	/** Leaves a field that saves itself. A phone keeps it active when a button is tapped or the app closes. */
+	function settle(submitted?: HTMLFormElement) {
+		const field = document.activeElement;
+		if (!(field instanceof HTMLElement) || !field.matches('[data-autosave]')) return;
+		// A note saves itself while it is being written, and must not lose the keyboard.
+		if (!submitted?.contains(field)) field.blur();
+	}
+	beforeNavigate(() => settle());
+
 	/** Closes the open form and puts the focus back on the button that opened it. */
 	function close() {
 		const opener = `edit-${editing}`;
 		editing = undefined;
+		problem = undefined;
 		void tick().then(() => document.getElementById(opener)?.focus());
 	}
 	/** A new form takes the place of its button, so it takes the focus too. */
@@ -104,6 +120,8 @@
 		isToday ? new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
 </script>
 
+<svelte:document onvisibilitychange={() => document.visibilityState === 'hidden' && settle()} />
+
 <header class="flex items-center gap-3">
 	<PetPhoto photo={pet.photo} class="size-16" />
 	<div class="min-w-0 flex-1">
@@ -134,231 +152,225 @@
 	{/if}
 </header>
 
-{#key day.date}
-	<div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
-		<div class="flex flex-col gap-8">
-			<section>
-				<h2 class="heading">{m.meals()}</h2>
-				{#if day.meals.length === 0}
-					<p class="mt-2 text-muted">{m.meals_empty()}</p>
-					<a class="button-quiet -ml-3" href={resolve('/settings/defaults')}>{m.defaults()}</a>
-				{/if}
-				<ul class="mt-2">
-					{#each day.meals as item (item.key)}
-						<li class="border-b border-line">
-							<div class="flex min-h-16 items-center gap-3">
-								{#if item.defaultMealId}
-									{@render toggle(item.defaultMealId, item.food, item.state)}
-								{:else}
-									<span class="round bg-accent text-on-accent"><Icon name="check" /></span>
-								{/if}
-								<button
-									class="min-h-14 flex-1 cursor-pointer text-left"
-									aria-label={m.amounts_edit({ food: `${item.food}, ${mealDetail(item)}` })}
-									id="edit-{item.key}"
-									aria-expanded={editing === item.key}
-									onclick={() => (editing = editing === item.key ? undefined : item.key)}
-								>
-									<span class={['block font-semibold', item.state === 'off' && 'text-muted']}>
-										{item.food}
-									</span>
-									<span class="block text-sm text-muted">{mealDetail(item)}</span>
-								</button>
-							</div>
-							{#if editing === item.key}{@render amountsForm(item)}{/if}
-						</li>
-					{/each}
-				</ul>
-				{#if editing === 'meal'}
-					<form
-						onsubmit={submit}
-						method="POST"
-						action="?/extraMeal"
-						{@attach focusFirst}
-						class="flex flex-col gap-3 py-4"
-						data-closes
-					>
-						{@render dateField()}
-						<MealFields {foods} />
-						<FormMessage message={problem?.message} />
-						{@render formButtons()}
-					</form>
-				{:else}
-					<button class="button-quiet mt-2 -ml-3" id="edit-meal" onclick={() => (editing = 'meal')}>
-						<Icon name="plus" />{m.meal_add()}
-					</button>
-				{/if}
-			</section>
-
-			<section>
-				<h2 class="heading">{m.medicines()}</h2>
-				{#if day.doses.length === 0}
-					<p class="mt-2 text-muted">{m.medicines_empty()}</p>
-					<a class="button-quiet -ml-3" href={resolve('/treatments')}>{m.nav_treatments()}</a>
-				{/if}
-				<ul class="mt-2">
-					{#each day.doses as item (item.treatmentId + item.slot)}
-						<li class="flex min-h-18 items-center gap-3 border-b border-line py-2">
-							{@render toggle(
-								item.treatmentId,
-								`${item.name}, ${item.slot}`,
-								item.state,
-								item.slot
-							)}
-							<div class="flex-1">
-								<p
-									class={[
-										'font-semibold',
-										(item.state === 'off' || item.state === 'skipped') && 'text-muted'
-									]}
-								>
-									{item.name}
-								</p>
-								<p class="text-sm text-muted">
-									{item.slot}, {doseLabel(
-										item.dose,
-										item.unit,
-										locale
-									)}{#if item.state === 'skipped'}<strong>, {m.dose_skipped()}</strong>{/if}
-								</p>
-								<p class="text-sm text-muted">{progressLabel(item.progress)}</p>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		</div>
-
-		<div class="flex flex-col gap-8">
-			<div>
-				<Counter counter="pee" label={m.pee()} date={day.date} value={day.pee} />
-				<Counter counter="poop" label={m.poop()} date={day.date} value={day.poop} />
-				<form onsubmit={submit} method="POST" action="?/weight">
+<div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
+	<div class="flex flex-col gap-8">
+		<section>
+			<h2 class="heading">{m.meals()}</h2>
+			{#if day.meals.length === 0}
+				<p class="mt-2 text-muted">{m.meals_empty()}</p>
+				<a class="button-quiet -ml-3" href={resolve('/settings/defaults')}>{m.defaults()}</a>
+			{/if}
+			<ul class="mt-2">
+				{#each day.meals as item (item.key)}
+					<li class="border-b border-line">
+						<div class="flex min-h-16 items-center gap-3">
+							{#if item.defaultMealId}
+								{@render toggle(item.defaultMealId, item.food, item.state)}
+							{:else}
+								<span class="round bg-accent text-on-accent"><Icon name="check" /></span>
+							{/if}
+							<button
+								class="min-h-14 flex-1 cursor-pointer text-left"
+								aria-label={m.amounts_edit({ food: `${item.food}, ${mealDetail(item)}` })}
+								id="edit-{item.key}"
+								aria-expanded={editing === item.key}
+								onclick={() => (editing = editing === item.key ? undefined : item.key)}
+							>
+								<span class={['block font-semibold', item.state === 'off' && 'text-muted']}>
+									{item.food}
+								</span>
+								<span class="block text-sm text-muted">{mealDetail(item)}</span>
+							</button>
+						</div>
+						{#if editing === item.key}{@render amountsForm(item)}{/if}
+					</li>
+				{/each}
+			</ul>
+			{#if editing === 'meal'}
+				<form
+					onsubmit={submit}
+					method="POST"
+					action="?/extraMeal"
+					{@attach focusFirst}
+					class="flex flex-col gap-3 py-4"
+					data-closes
+				>
 					{@render dateField()}
-					<label class="flex min-h-20 items-center gap-3 border-b border-line py-3">
-						<span class="flex-1">
-							<span class="heading block">{m.weight()}</span>
-							<span class="block text-sm text-muted">
-								{day.lastWeight
-									? m.weight_last({
-											weight: formatWeight(day.lastWeight.grams ?? 0, locale),
-											date: formatShortDate(day.lastWeight.date, locale)
-										})
-									: m.weight_first()}
-							</span>
-						</span>
-						<input
-							class="field w-28 text-right text-lg font-bold"
-							name="weight"
-							inputmode="decimal"
-							autocomplete="off"
-							maxlength="7"
-							aria-invalid={problem?.field === 'weight'}
-							value={wrongWeight ?? (day.weight ? formatWeight(day.weight, locale) : '')}
-							onchange={(event) => event.currentTarget.form?.requestSubmit()}
-						/>
-						<span class="font-semibold">kg</span>
-					</label>
-					{#if problem?.field === 'weight'}<FormMessage message={problem.message} />{/if}
+					<MealFields {foods} />
+					<FormMessage message={problem?.message} />
+					{@render formButtons()}
 				</form>
-			</div>
+			{:else}
+				<button class="button-quiet mt-2 -ml-3" id="edit-meal" onclick={() => (editing = 'meal')}>
+					<Icon name="plus" />{m.meal_add()}
+				</button>
+			{/if}
+		</section>
 
-			<section class="flex flex-col gap-3">
-				<h2 class="heading">{m.notes_and_episodes()}</h2>
-				{#if day.notes.length}
-					<ul class="flex flex-wrap gap-2">
-						{#each day.notes as item (item.id)}
-							<li>
-								<form onsubmit={submit} method="POST" action="?/note">
-									{@render toggleFields(item.id, item.state)}
-									<button
-										aria-pressed={item.state !== 'off'}
-										class={[
-											'chip gap-2',
-											item.state === 'recorded' && 'border-accent bg-accent text-on-accent',
-											item.state === 'suggested' &&
-												'border-dashed border-accent bg-soft text-accent'
-										]}
-									>
-										{#if item.state !== 'off'}<Icon name="check" class="size-4" />{/if}{item.text}
-									</button>
-								</form>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-				<form onsubmit={submit} method="POST" action="?/freeNote">
-					{@render dateField()}
-					<textarea
-						class="field"
-						name="text"
-						rows="3"
-						maxlength="5000"
-						aria-label={m.free_note()}
-						placeholder={m.free_note()}
-						value={day.freeNote}
-						oninput={(event) => saveNote(event.currentTarget, 1000)}
-						onchange={(event) => {
-							clearTimeout(typing);
-							event.currentTarget.form?.requestSubmit();
-						}}></textarea>
-				</form>
-				{#if day.episodes.length}
-					<ul>
-						{#each day.episodes as item (item.id)}
-							<li class="flex min-h-14 items-center gap-3 border-b border-line py-2">
-								<div class="flex-1">
-									<p class="font-semibold">{labelOf(episodeLabels, item.type)}</p>
-									<p class="text-sm text-muted">
-										{[item.time, labelOf(severityLabels, item.severity), item.notes]
-											.filter(Boolean)
-											.join(', ')}
-									</p>
-								</div>
-								<form onsubmit={submit} method="POST" action="?/removeEpisode">
-									{@render dateField()}
-									<input type="hidden" name="id" value={item.id} />
-									<button
-										class="button-quiet"
-										aria-label="{m.remove()}: {labelOf(episodeLabels, item.type)} {item.time ?? ''}"
-									>
-										{m.remove()}
-									</button>
-								</form>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-				{#if editing === 'episode'}
-					{@render episodeForm()}
-				{:else}
-					<button
-						class="button-quiet -ml-3 self-start"
-						id="edit-episode"
-						onclick={() => (editing = 'episode')}
-					>
-						<Icon name="plus" />{m.episode_add()}
-					</button>
-				{/if}
-			</section>
+		<section>
+			<h2 class="heading">{m.medicines()}</h2>
+			{#if day.doses.length === 0}
+				<p class="mt-2 text-muted">{m.medicines_empty()}</p>
+				<a class="button-quiet -ml-3" href={resolve('/treatments')}>{m.nav_treatments()}</a>
+			{/if}
+			<ul class="mt-2">
+				{#each day.doses as item (item.treatmentId + item.slot)}
+					<li class="flex min-h-18 items-center gap-3 border-b border-line py-2">
+						{@render toggle(item.treatmentId, `${item.name}, ${item.slot}`, item.state, item.slot)}
+						<div class="flex-1">
+							<p
+								class={[
+									'font-semibold',
+									(item.state === 'off' || item.state === 'skipped') && 'text-muted'
+								]}
+							>
+								{item.name}
+							</p>
+							<p class="text-sm text-muted">
+								{item.slot}, {doseLabel(
+									item.dose,
+									item.unit,
+									locale
+								)}{#if item.state === 'skipped'}<strong>, {m.dose_skipped()}</strong>{/if}
+							</p>
+							<p class="text-sm text-muted">{progressLabel(item.progress)}</p>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	</div>
 
-			<form onsubmit={submit} method="POST" action="?/confirm">
+	<div class="flex flex-col gap-8">
+		<div>
+			<Counter counter="pee" label={m.pee()} date={day.date} value={day.pee} />
+			<Counter counter="poop" label={m.poop()} date={day.date} value={day.poop} />
+			<form onsubmit={submit} method="POST" action="?/weight">
 				{@render dateField()}
-				{#if day.confirmed}
-					<p role="status" class="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3">
-						<span class="text-accent"><Icon name="check" /></span>
-						<span><strong class="block">{m.day_confirmed()}</strong>{m.confirm_done()}</span>
-					</p>
-				{:else}
-					<button class="button w-full"><Icon name="check" />{m.confirm_day()}</button>
-					<p class="mt-2 text-center text-sm text-muted">
-						{pending ? m.confirm_pending({ count: pending }) : m.confirm_none()}
-					</p>
-				{/if}
+				<label class="flex min-h-20 items-center gap-3 border-b border-line py-3">
+					<span class="flex-1">
+						<span class="heading block">{m.weight()}</span>
+						<span class="block text-sm text-muted">
+							{day.lastWeight
+								? m.weight_last({
+										weight: formatWeight(day.lastWeight.grams ?? 0, locale),
+										date: formatShortDate(day.lastWeight.date, locale)
+									})
+								: m.weight_first()}
+						</span>
+					</span>
+					<input
+						class="field w-28 text-right text-lg font-bold"
+						data-autosave
+						name="weight"
+						inputmode="decimal"
+						autocomplete="off"
+						maxlength="7"
+						aria-invalid={problem?.field === 'weight'}
+						value={wrongWeight ?? (day.weight ? formatWeight(day.weight, locale) : '')}
+						onchange={(event) => event.currentTarget.form?.requestSubmit()}
+					/>
+					<span class="font-semibold">kg</span>
+				</label>
+				{#if problem?.field === 'weight'}<FormMessage message={problem.message} />{/if}
 			</form>
 		</div>
+
+		<section class="flex flex-col gap-3">
+			<h2 class="heading">{m.notes_and_episodes()}</h2>
+			{#if day.notes.length}
+				<ul class="flex flex-wrap gap-2">
+					{#each day.notes as item (item.id)}
+						<li>
+							<form onsubmit={submit} method="POST" action="?/note">
+								{@render toggleFields(item.id, item.state)}
+								<button
+									aria-pressed={item.state !== 'off'}
+									class={[
+										'chip gap-2',
+										item.state === 'recorded' && 'border-accent bg-accent text-on-accent',
+										item.state === 'suggested' && 'border-dashed border-accent bg-soft text-accent'
+									]}
+								>
+									{#if item.state !== 'off'}<Icon name="check" class="size-4" />{/if}{item.text}
+								</button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			<form onsubmit={submit} method="POST" action="?/freeNote">
+				{@render dateField()}
+				<textarea
+					class="field"
+					data-autosave
+					name="text"
+					rows="3"
+					maxlength="5000"
+					aria-label={m.free_note()}
+					placeholder={m.free_note()}
+					value={day.freeNote}
+					oninput={(event) => saveNote(event.currentTarget, 1000)}
+					onchange={(event) => {
+						clearTimeout(typing);
+						event.currentTarget.form?.requestSubmit();
+					}}></textarea>
+			</form>
+			{#if day.episodes.length}
+				<ul>
+					{#each day.episodes as item (item.id)}
+						<li class="flex min-h-14 items-center gap-3 border-b border-line py-2">
+							<div class="flex-1">
+								<p class="font-semibold">{labelOf(episodeLabels, item.type)}</p>
+								<p class="text-sm text-muted">
+									{[item.time, labelOf(severityLabels, item.severity), item.notes]
+										.filter(Boolean)
+										.join(', ')}
+								</p>
+							</div>
+							<form onsubmit={submit} method="POST" action="?/removeEpisode">
+								{@render dateField()}
+								<input type="hidden" name="id" value={item.id} />
+								<button
+									class="button-quiet"
+									aria-label="{m.remove()}: {labelOf(episodeLabels, item.type)} {item.time ?? ''}"
+								>
+									{m.remove()}
+								</button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if editing === 'episode'}
+				{@render episodeForm()}
+			{:else}
+				<button
+					class="button-quiet -ml-3 self-start"
+					id="edit-episode"
+					onclick={() => (editing = 'episode')}
+				>
+					<Icon name="plus" />{m.episode_add()}
+				</button>
+			{/if}
+		</section>
+
+		<form onsubmit={submit} method="POST" action="?/confirm">
+			{@render dateField()}
+			{#if day.confirmed}
+				<p role="status" class="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3">
+					<span class="text-accent"><Icon name="check" /></span>
+					<span><strong class="block">{m.day_confirmed()}</strong>{m.confirm_done()}</span>
+				</p>
+			{:else}
+				<button class="button w-full"><Icon name="check" />{m.confirm_day()}</button>
+				<p class="mt-2 text-center text-sm text-muted">
+					{pending ? m.confirm_pending({ count: pending }) : m.confirm_none()}
+				</p>
+			{/if}
+		</form>
 	</div>
-{/key}
+</div>
 
 {#snippet dateField()}
 	<input type="hidden" name="date" value={day.date} />

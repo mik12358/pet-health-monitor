@@ -170,9 +170,9 @@
 								</li>
 							{/each}
 						</ul>
-						{#if preview.problemRows > preview.problems.length}
+						{#if preview.moreProblems}
 							<p class="mt-1 text-sm">
-								{m.import_more({ count: preview.problemRows - preview.problems.length })}
+								{m.import_more({ count: preview.moreProblems })}
 							</p>
 						{/if}
 					</div>

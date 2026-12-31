@@ -58,17 +58,21 @@
 	onMount(() => {
 		let observer: ResizeObserver | undefined;
 		let gone = false;
-		void import('./echarts.js').then(({ init }) => {
-			if (gone) return;
-			const created = init(element, null, { renderer: 'svg' });
-			created.getZr().on('click', ({ offsetX, offsetY }) => {
-				const index = Number(created.convertFromPixel({ gridIndex: 0 }, [offsetX, offsetY])[0]);
-				if (index >= 0 && index < length) selected = index;
-			});
-			observer = new ResizeObserver(() => created.resize());
-			observer.observe(element);
-			chart = created;
-		});
+		void import('./echarts.js').then(
+			({ init }) => {
+				if (gone) return;
+				const created = init(element, null, { renderer: 'svg' });
+				created.getZr().on('click', ({ offsetX, offsetY }) => {
+					const index = Number(created.convertFromPixel({ gridIndex: 0 }, [offsetX, offsetY])[0]);
+					if (index >= 0 && index < length) selected = index;
+				});
+				observer = new ResizeObserver(() => created.resize());
+				observer.observe(element);
+				chart = created;
+			},
+			// Offline, or an old page after an update. The table needs nothing more.
+			() => (showTable = true)
+		);
 		return () => {
 			gone = true;
 			observer?.disconnect();

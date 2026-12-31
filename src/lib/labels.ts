@@ -93,5 +93,6 @@ export const problemLabels: Record<Problem['reason'], () => string> = {
 	count: m.import_problem_count,
 	weight: m.import_problem_weight,
 	grams: m.import_problem_grams,
-	grams_without_food: m.import_problem_grams_without_food
+	grams_without_food: m.import_problem_grams_without_food,
+	long_notes: m.import_problem_long_notes
 };

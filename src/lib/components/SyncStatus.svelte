@@ -28,7 +28,9 @@
 	{:else if isOffline || (outbox.trouble && waiting)}
 		<div class="mb-6 flex items-center gap-3 rounded-2xl bg-soft px-4 py-2">
 			<p class="flex-1">
-				<strong class="block">{m.sync_offline()}</strong>
+				<strong class="block">
+					{outbox.trouble === 'server' ? m.sync_server() : m.sync_offline()}
+				</strong>
 				{waiting ? m.sync_waiting({ count: waiting }) : m.sync_explain()}
 			</p>
 			{#if isOffline && !(outbox.trouble && waiting)}

@@ -150,7 +150,7 @@ export function count(
 	setDay(db, petId, date, { [column]: applyCount(current, action) });
 }
 
-/** Records whether a default meal was given. */
+/** Records whether a default meal was given. False when that day has no such default. */
 export function setDefaultMeal(
 	db: Db,
 	petId: string,
@@ -159,7 +159,7 @@ export function setDefaultMeal(
 	given: boolean
 ) {
 	const source = mealsOn(db, petId, date).find((d) => d.id === defaultMealId);
-	if (!source) return;
+	if (!source) return false;
 	db.insert(meal)
 		.values({
 			petId,
@@ -172,6 +172,7 @@ export function setDefaultMeal(
 		})
 		.onConflictDoUpdate({ target: [meal.petId, meal.date, meal.defaultMealId], set: { given } })
 		.run();
+	return true;
 }
 
 export function setMealAmounts(
@@ -182,14 +183,19 @@ export function setMealAmounts(
 	amounts: { gramsOffered: number; gramsEaten: number | null }
 ) {
 	// An amount for a default that is not saved yet also records that it was given.
-	if (target.defaultMealId) setDefaultMeal(db, petId, date, target.defaultMealId, true);
+	if (target.defaultMealId && !setDefaultMeal(db, petId, date, target.defaultMealId, true)) {
+		return false;
+	}
 	const which = target.defaultMealId
 		? eq(meal.defaultMealId, target.defaultMealId)
 		: eq(meal.id, target.mealId ?? '');
-	db.update(meal)
-		.set(amounts)
-		.where(and(eq(meal.petId, petId), eq(meal.date, date), which))
-		.run();
+	return (
+		db
+			.update(meal)
+			.set(amounts)
+			.where(and(eq(meal.petId, petId), eq(meal.date, date), which))
+			.run().changes > 0
+	);
 }
 
 export function addExtraMeal(
@@ -223,10 +229,11 @@ export function setDefaultNote(
 		eq(dayNote.date, date),
 		eq(dayNote.defaultNoteId, defaultNoteId)
 	);
-	if (db.update(dayNote).set({ present }).where(mine).run().changes) return;
+	if (db.update(dayNote).set({ present }).where(mine).run().changes) return true;
 	const source = notesOn(db, petId, date).find((d) => d.id === defaultNoteId);
-	if (!source) return;
+	if (!source) return false;
 	db.insert(dayNote).values({ petId, date, defaultNoteId, text: source.text, present }).run();
+	return true;
 }
 
 export function addEpisode(

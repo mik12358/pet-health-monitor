@@ -5,11 +5,11 @@ import { resolve } from '$app/paths';
 import { conditionStatuses, sexes } from '#lib/domain/options.js';
 import { m } from '#lib/paraglide/messages.js';
 import { openDatabase } from '#lib/server/db/index.js';
-import { checkbox, optionalDate, optionalText, requiredText } from '#lib/fields.js';
+import { checkbox, optionalText, requiredText } from '#lib/fields.js';
 import { readForm } from '#lib/server/forms.js';
 import * as pets from '#lib/server/services/pets.js';
 import { removePhoto, savePhoto } from '#lib/server/services/photos.js';
-import { today } from '#lib/server/today.js';
+import { optionalPast, today } from '#lib/server/today.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => {
@@ -24,7 +24,7 @@ export const load: PageServerLoad = () => {
 
 const profile = z.object({
 	name: requiredText(60),
-	birthDate: optionalDate,
+	birthDate: optionalPast,
 	birthDateEstimated: checkbox,
 	breed: optionalText(80),
 	sex: z.enum(['', ...sexes]).transform((value) => value || null),
@@ -35,7 +35,7 @@ const profile = z.object({
 const condition = z.object({
 	id: optionalText(36),
 	name: requiredText(120),
-	diagnosedOn: optionalDate,
+	diagnosedOn: optionalPast,
 	status: z.enum(conditionStatuses),
 	notes: optionalText(5000)
 });

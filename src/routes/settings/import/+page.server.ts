@@ -105,6 +105,7 @@ export const actions: Actions = {
 				mergedRows: found.mergedRows,
 				problemRows: new Set(found.problems.map(({ row }) => row)).size,
 				problems: found.problems.slice(0, SHOWN),
+				moreProblems: Math.max(0, found.problems.length - SHOWN),
 				days: days.slice(0, SHOWN)
 			}
 		};

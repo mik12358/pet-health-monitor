@@ -219,8 +219,8 @@
 	"import_problem_count": "invalid number",
 	"import_problem_weight": "unlikely weight",
 	"import_problem_grams": "invalid grams",
-	"import_problem_grams_without_food": "grams without a food column",
-	"import_more": "and {count} more",
+	"import_problem_grams_without_food": "grams without the name of the food",
+	"import_more": "and {count} more problems",
 	"import_first_days": "First {count} days",
 	"import_nothing": "No days to import. Check that one column is the date.",
 	"import_save": "Import {days} days",
@@ -340,5 +340,9 @@
 	"close": "Close",
 	"offline_no_day": "This day is not saved on the device. Open it when the connection is back.",
 	"offline_no_copy": "This device has no copy of the diary yet. Open the app once with a connection.",
-	"guide": "Guide"
+	"guide": "Guide",
+	"error_gone": "This item was changed or removed in the meantime. Check the day.",
+	"sync_server": "The server can't save",
+	"import_problem_long_notes": "notes too long",
+	"medicine_change_hint": "Name and unit also apply to the doses already recorded. To change to another medicine, end this treatment and add a new one."
 }

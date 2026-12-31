@@ -9,8 +9,10 @@ import { self } from '$app/service-worker';
 const FILES = `files-${version}`;
 const PHOTOS = 'photos';
 const OFFLINE = resolve('/offline');
-// Away from home the address of the server may never answer, instead of failing.
-const TIMEOUT_MS = 4000;
+// Away from home the address of the server may never answer, instead of failing. Today is light and
+// works offline, so it waits less than the other pages, which can take longer to prepare.
+const timeoutFor = (url: URL) =>
+	[resolve('/'), `${resolve('/')}__data.json`].includes(url.pathname) ? 4000 : 20_000;
 
 const files = new Set([...immutable, ...assets].map(({ path }) => resolve(path)));
 
@@ -34,13 +36,22 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(clean());
 });
 
-const inTime = (request: Request) => fetch(request, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+/** Fails when the answer does not start in time. Once it has started it can take as long as it needs. */
+async function inTime(request: Request, url: URL) {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutFor(url));
+	try {
+		return await fetch(request, { signal: controller.signal });
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 async function openPage(request: Request, url: URL) {
 	// The same for everyone, and it goes to the real page by itself when the server answers.
 	if (url.pathname === OFFLINE) return (await caches.match(OFFLINE)) ?? fetch(request);
 	try {
-		const response = await inTime(request);
+		const response = await inTime(request, url);
 		// The proxy answers while the app itself is off.
 		if (response.status < 502 || response.status > 504) return response;
 	} catch {
@@ -66,9 +77,12 @@ self.addEventListener('fetch', (event) => {
 	const { request } = event;
 	const url = new URL(request.url);
 	if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+	// Files to download are not pages.
+	if (url.pathname.startsWith(resolve('/settings/export/')) || url.pathname.endsWith('.crt'))
+		return;
 	if (request.mode === 'navigate') event.respondWith(openPage(request, url));
 	else if (files.has(url.pathname)) {
 		event.respondWith(caches.match(url.pathname).then((known) => known ?? fetch(request)));
-	} else if (url.pathname.endsWith('/__data.json')) event.respondWith(inTime(request));
+	} else if (url.pathname.endsWith('/__data.json')) event.respondWith(inTime(request, url));
 	else if (url.pathname.startsWith(resolve('/photos/'))) event.respondWith(photo(request));
 });

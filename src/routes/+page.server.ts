@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { APP_TIMEZONE } from '$app/env/private';
 import { isAction, recordFields } from '#lib/domain/records.js';
 import * as days from '#lib/server/services/days.js';
 import { listFoods } from '#lib/server/services/defaults.js';
@@ -13,6 +14,7 @@ export const load: PageServerLoad = ({ url }) => {
 	const asked = pastOrToday.safeParse(url.searchParams.get('date'));
 	return {
 		today: now,
+		timeZone: APP_TIMEZONE,
 		pet: { name: pet.name, photo: pet.photo, birthDate: pet.birthDate },
 		day: days.getDay(db, pet.id, asked.success ? asked.data : now),
 		foods: listFoods(db)

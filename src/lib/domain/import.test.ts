@@ -65,7 +65,28 @@ it('reads several foods in a cell', () => {
 	]);
 });
 
+it('reads the other ways to write foods', () => {
+	const read = (text: string) => i.parseFoods(text).map(({ food, grams }) => [food, grams]);
+	expect(read('80g umido, 30 g di crocchette')).toEqual([
+		['umido', 80],
+		['crocchette', 30]
+	]);
+	expect(read('Umido 80,5 g,secco 20')).toEqual([
+		['Umido', 80.5],
+		['secco', 20]
+	]);
+	expect(read('Umido pollo, tacchino 85')).toEqual([['Umido pollo, tacchino', 85]]);
+	expect(read('no')).toEqual([]);
+});
+
 describe('columns', () => {
+	it('that describe something in words become notes, instead of wrong numbers', () => {
+		const t = table(
+			['Data', 'Consistenza feci', 'Cacche', 'Peso cibo', 'Peso', 'Nota'],
+			['13/01/2027', 'morbida', 2, 80, '4,2', 'ok']
+		);
+		expect(i.guessFields(t)).toEqual(['date', 'titled_note', 'poop', 'grams', 'weight', 'notes']);
+	});
 	it('are recognised in Italian and English', () => {
 		const t = table([
 			'Data',
@@ -95,6 +116,20 @@ describe('columns', () => {
 			'pee',
 			'weight'
 		]);
+	});
+	it('named after a food hold its grams, and medicines become notes', () => {
+		const t = table(
+			['Data', 'Umido (g)', 'Secco', 'Farmaci'],
+			['13/01/2027', 80, 'renal 30 g', 'Antibiotico']
+		);
+		expect(i.guessFields(t)).toEqual(['date', 'food_column', 'food', 'titled_note']);
+		expect(read(t).days[0]).toMatchObject({
+			meals: [
+				{ food: 'Umido', grams: 80 },
+				{ food: 'renal', grams: 30 }
+			],
+			notes: ['Farmaci: Antibiotico']
+		});
 	});
 	it('follow the choice of the last import, and find dates by content', () => {
 		const t = table(['A', 'Colore'], ['13/01/2027', 'rosso']);
@@ -129,6 +164,28 @@ describe('days', () => {
 				episodes: [{ type: 'vomit', notes: 'schiuma' }]
 			}
 		]);
+	});
+	it('never lose grams that have no food', () => {
+		const t = table(
+			['Data', 'Cibo', 'Grammi'],
+			['13/01/2027', null, 80],
+			['12/01/2027', 80, null],
+			['11/01/2027', null, null],
+			['10/01/2027', 0, 0]
+		);
+		const { days, problems } = read(t);
+		expect(problems.map((p) => [p.row, p.reason])).toEqual([
+			[2, 'grams_without_food'],
+			[3, 'grams_without_food']
+		]);
+		expect(days).toEqual([]);
+	});
+	it('leave out notes that are too long, also when rows are added up', () => {
+		const long = 'a'.repeat(3000);
+		const t = table(['Data', 'Note'], ['13/01/2027', long], ['13/01/2027', long]);
+		const { days, problems } = read(t);
+		expect(days[0].notes).toEqual([long]);
+		expect(problems.map((p) => [p.row, p.reason])).toEqual([[3, 'long_notes']]);
 	});
 	it('leave out rows with problems and say where they are', () => {
 		const t = table(

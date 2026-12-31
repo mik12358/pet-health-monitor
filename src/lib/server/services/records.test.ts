@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { applyRecord, type RecordAction } from '#lib/domain/records.js';
 import { connect, type Db } from '../db/connect.js';
 import { getDay } from './days.js';
-import { addMeal, addNote } from './defaults.js';
+import { addMeal, addNote, editMeal } from './defaults.js';
 import { savePet } from './pets.js';
 import { save } from './records.js';
 import { saveTreatment, setTreatmentStartsOn } from './treatments.js';
@@ -115,4 +115,15 @@ it('saves a record once, however many times it comes', () => {
 it('refuses a wrong value and saves nothing', () => {
 	expect(save(db, petId, record('weight', { weight: '420' }))).toMatchObject({ field: 'weight' });
 	expect(getDay(db, petId, TODAY).weight).toBeNull();
+});
+
+it('says when an item is no longer there, instead of losing the change', () => {
+	const fields = { food: 'Wet', kind: 'wet' as const, grams: 85, moment: null };
+	const old = addMeal(db, petId, { ...fields, startsOn: true }).id;
+	editMeal(db, petId, old, { ...fields, grams: 90 }, TODAY);
+	expect(save(db, petId, record('meal', { id: old, on: 'false' }))).not.toBeNull();
+	expect(save(db, petId, record('note', { id: 'gone', on: 'true' }))).not.toBeNull();
+	expect(save(db, petId, record('dose', { id: 'gone', slot: '08:00', on: 'true' }))).not.toBeNull();
+	const amounts = { mealId: 'gone', defaultMealId: '', offered: '10', eaten: '' };
+	expect(save(db, petId, record('amounts', amounts))).not.toBeNull();
 });
