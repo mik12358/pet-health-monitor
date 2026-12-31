@@ -2,8 +2,10 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import MealFields from '#lib/components/MealFields.svelte';
+	import StartsOnSwitch from '#lib/components/StartsOnSwitch.svelte';
 	import SettingsHeader from '#lib/components/SettingsHeader.svelte';
 	import { labelOf, momentLabels } from '#lib/labels.js';
+	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
@@ -25,7 +27,12 @@
 </script>
 
 <SettingsHeader title={m.defaults()} />
-<p class="mt-3 max-w-xl text-muted">{m.defaults_text()}</p>
+<p class="mt-3 max-w-xl text-muted">
+	{m.defaults_text()}
+	<a class="font-semibold text-accent underline" href={resolve('/treatments')}>
+		{m.medicines_where()}
+	</a>
+</p>
 
 <div class="mt-6 grid gap-10 lg:grid-cols-2">
 	<section>
@@ -90,27 +97,7 @@
 			<span class="block font-semibold">{name}</span>
 			{#if detail}<span class="block text-sm text-muted">{detail}</span>{/if}
 		</button>
-		<form method="POST" action="?/startsOn" {@attach enhance()}>
-			<input type="hidden" name="id" value={item.id} />
-			<input type="hidden" name="type" value={kind} />
-			<input type="hidden" name="startsOn" value={String(!item.startsOn)} />
-			<button
-				role="switch"
-				aria-checked={item.startsOn}
-				aria-label="{m.starts_on()}: {name} {detail}"
-				class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-muted"
-			>
-				{item.startsOn ? m.state_on() : m.state_off()}
-				<span
-					class={[
-						'flex h-8 w-13 rounded-full p-1 transition-colors motion-reduce:transition-none',
-						item.startsOn ? 'justify-end bg-accent' : 'bg-muted'
-					]}
-				>
-					<span class="size-6 rounded-full bg-bg"></span>
-				</span>
-			</button>
-		</form>
+		<StartsOnSwitch {item} type={kind} name="{name} {detail}" />
 	</div>
 {/snippet}
 

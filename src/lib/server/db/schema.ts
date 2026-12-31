@@ -156,17 +156,31 @@ export const treatment = sqliteTable(
 		medicationId: text('medication_id')
 			.notNull()
 			.references(() => medication.id),
-		dose: real('dose').notNull(),
-		times: text('times', { mode: 'json' }).$type<string[]>().notNull(),
-		everyDays: integer('every_days').notNull().default(1),
 		startsOn: startsOn(),
 		startDate: text('start_date').notNull(),
 		endDate: text('end_date'), // the last day, included. Empty for a long-term treatment.
 		notes: text('notes')
 	},
 	(t) => [
-		check('treatment_every_days_positive', sql`${t.everyDays} > 0`),
 		check('treatment_dates_in_order', sql`${t.endDate} is null or ${t.endDate} >= ${t.startDate}`)
+	]
+);
+
+// Editing the dose or the times adds a row, so that past days keep what was prescribed then.
+export const treatmentSchedule = sqliteTable(
+	'treatment_schedule',
+	{
+		treatmentId: text('treatment_id')
+			.notNull()
+			.references(() => treatment.id, { onDelete: 'cascade' }),
+		validFrom: text('valid_from').notNull(),
+		dose: real('dose').notNull(),
+		times: text('times', { mode: 'json' }).$type<string[]>().notNull(),
+		everyDays: integer('every_days').notNull().default(1)
+	},
+	(t) => [
+		primaryKey({ columns: [t.treatmentId, t.validFrom] }),
+		check('schedule_every_days_positive', sql`${t.everyDays} > 0`)
 	]
 );
 
@@ -178,7 +192,8 @@ export const doseLog = sqliteTable(
 			.notNull()
 			.references(() => treatment.id, { onDelete: 'cascade' }),
 		date: text('date').notNull(),
-		slot: text('slot').notNull(),
+		slot: text('slot').notNull(), // the planned time, as HH:MM
+		dose: real('dose'), // copied from the schedule when it was recorded
 		status: text('status', { enum: ['taken', 'skipped'] }).notNull(),
 		givenAt: integer('given_at', { mode: 'timestamp_ms' })
 	},

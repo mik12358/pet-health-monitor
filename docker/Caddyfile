@@ -5,13 +5,26 @@
 	default_sni {$APP_HOST}
 }
 
-http://:8080 {
+(app) {
 	encode
-	reverse_proxy app:3000
+	# The public part of the local certificate authority, to install on phones.
+	handle /certificate.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition `attachment; filename="pet-health.crt"`
+		file_server
+	}
+	handle {
+		reverse_proxy app:3000
+	}
+}
+
+http://:8080 {
+	import app
 }
 
 https://{$APP_HOST}:8443 {
 	tls internal
-	encode
-	reverse_proxy app:3000
+	import app
 }

@@ -1,0 +1,240 @@
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { daysBetween, plannedTimes, progress, scheduleOn } from '#lib/domain/cycle.js';
+import { addDays, type LocalDate } from '#lib/domain/dates.js';
+import type { Db } from '../db/connect.js';
+import { doseLog, medication, treatment, treatmentSchedule } from '../db/schema.js';
+
+export type MedicationKind = typeof medication.$inferSelect.kind;
+export type TreatmentFields = {
+	name: string;
+	kind: MedicationKind;
+	unit: string;
+	dose: number;
+	times: string[];
+	everyDays: number;
+	startDate: LocalDate;
+	endDate: LocalDate | null;
+	notes: string | null;
+};
+
+export function listMedications(db: Db) {
+	return db.select().from(medication).orderBy(asc(medication.name)).all();
+}
+
+/** Every treatment with its schedules, oldest first, and its recorded doses. */
+export function treatments(db: Db, petId: string) {
+	const rows = db
+		.select({
+			id: treatment.id,
+			name: medication.name,
+			kind: medication.kind,
+			unit: medication.unit,
+			startsOn: treatment.startsOn,
+			startDate: treatment.startDate,
+			endDate: treatment.endDate,
+			notes: treatment.notes
+		})
+		.from(treatment)
+		.innerJoin(medication, eq(medication.id, treatment.medicationId))
+		.where(eq(treatment.petId, petId))
+		.orderBy(asc(medication.name), asc(treatment.startDate), asc(treatment.id))
+		.all();
+	const ids = rows.map((row) => row.id);
+	const schedules = db
+		.select()
+		.from(treatmentSchedule)
+		.where(inArray(treatmentSchedule.treatmentId, ids))
+		.orderBy(asc(treatmentSchedule.validFrom))
+		.all();
+	const doses = db.select().from(doseLog).where(inArray(doseLog.treatmentId, ids)).all();
+	return rows.map((row) => ({
+		...row,
+		schedules: schedules.filter((s) => s.treatmentId === row.id),
+		doses: doses.filter((d) => d.treatmentId === row.id)
+	}));
+}
+
+type Treatment = ReturnType<typeof treatments>[number];
+
+/** A treatment without an end that starts off is given only when needed: no dose is expected. */
+const onlyWhenNeeded = (t: Pick<Treatment, 'startsOn' | 'endDate'>) => !t.startsOn && !t.endDate;
+
+/** The treatments with their progress and a summary of the doses, for the page that manages them. */
+export function overview(db: Db, petId: string, today: LocalDate) {
+	return treatments(db, petId).map(({ schedules, doses, ...t }) => {
+		const { dose, times, everyDays } = schedules[schedules.length - 1];
+		const taken = doses.filter((d) => d.status === 'taken').length;
+		let missing = 0;
+		// Today is not over, so its doses are not missing yet.
+		const last = t.endDate && t.endDate < today ? t.endDate : addDays(today, -1);
+		const recorded = new Set(doses.map((d) => `${d.date} ${d.slot}`));
+		for (let i = 0; i <= daysBetween(t.startDate, last) && !onlyWhenNeeded(t); i++) {
+			const date = addDays(t.startDate, i);
+			missing += plannedTimes(t, scheduleOn(schedules, date), date).filter(
+				(slot) => !recorded.has(`${date} ${slot}`)
+			).length;
+		}
+		return {
+			...t,
+			dose,
+			times,
+			everyDays,
+			progress: progress(t, today),
+			taken,
+			skipped: doses.length - taken,
+			missing
+		};
+	});
+}
+
+export type DoseState = 'recorded' | 'suggested' | 'skipped' | 'off';
+
+/** The doses of one day: those planned, and any recorded that the plan no longer has. */
+export function dosesOn(db: Db, petId: string, date: LocalDate, confirmed: boolean) {
+	return treatments(db, petId)
+		.flatMap((t) => {
+			const schedule = scheduleOn(t.schedules, date);
+			const logged = t.doses.filter((d) => d.date === date);
+			const slots = new Set([...plannedTimes(t, schedule, date), ...logged.map((d) => d.slot)]);
+			return [...slots].map((slot) => {
+				const saved = logged.find((d) => d.slot === slot);
+				const state: DoseState = saved
+					? saved.status === 'taken'
+						? 'recorded'
+						: 'skipped'
+					: t.startsOn && !confirmed
+						? 'suggested'
+						: 'off';
+				return {
+					treatmentId: t.id,
+					slot,
+					name: t.name,
+					unit: t.unit,
+					dose: saved?.dose ?? schedule.dose,
+					progress: progress(t, date),
+					state
+				};
+			});
+		})
+		.sort((a, b) => a.slot.localeCompare(b.slot) || a.name.localeCompare(b.name));
+}
+
+/** Records a dose as given or skipped. One that is given only when needed goes back to nothing. */
+export function setDose(
+	db: Db,
+	petId: string,
+	date: LocalDate,
+	treatmentId: string,
+	slot: string,
+	taken: boolean
+) {
+	const known = dosesOn(db, petId, date, false).find(
+		(d) => d.treatmentId === treatmentId && d.slot === slot
+	);
+	const source = db.select().from(treatment).where(eq(treatment.id, treatmentId)).get();
+	if (!known || !source) return;
+	if (!taken && onlyWhenNeeded(source)) {
+		db.delete(doseLog)
+			.where(
+				and(eq(doseLog.treatmentId, treatmentId), eq(doseLog.date, date), eq(doseLog.slot, slot))
+			)
+			.run();
+		return;
+	}
+	const status = taken ? 'taken' : 'skipped';
+	db.insert(doseLog)
+		.values({ treatmentId, date, slot, dose: known.dose, status })
+		.onConflictDoUpdate({
+			target: [doseLog.treatmentId, doseLog.date, doseLog.slot],
+			set: { status }
+		})
+		.run();
+}
+
+/** Finds a medicine by name and unit, whatever the capitals, or adds it. */
+function findOrAddMedication(db: Db, fields: Pick<TreatmentFields, 'name' | 'kind' | 'unit'>) {
+	const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+	const known = listMedications(db).find(
+		(m) => same(m.name, fields.name) && same(m.unit, fields.unit)
+	);
+	if (!known) return db.insert(medication).values(fields).returning().get();
+	if (known.kind !== fields.kind) {
+		db.update(medication).set({ kind: fields.kind }).where(eq(medication.id, known.id)).run();
+	}
+	return known;
+}
+
+export function saveTreatment(
+	db: Db,
+	petId: string,
+	id: string | null,
+	fields: TreatmentFields,
+	today: LocalDate
+) {
+	return db.transaction((tx) => {
+		const inside = tx as unknown as Db;
+		const { name, kind, unit, dose, times, everyDays, startDate, endDate, notes } = fields;
+		const medicationId = findOrAddMedication(inside, { name, kind, unit }).id;
+		const values = { medicationId, startDate, endDate, notes };
+		const plan = { dose, times, everyDays };
+		if (!id) {
+			const added = tx
+				.insert(treatment)
+				.values({ petId, ...values })
+				.returning()
+				.get();
+			tx.insert(treatmentSchedule)
+				.values({ treatmentId: added.id, validFrom: startDate, ...plan })
+				.run();
+			return added.id;
+		}
+		const old = treatments(inside, petId).find((t) => t.id === id);
+		if (!old) return null;
+		tx.update(treatment).set(values).where(eq(treatment.id, id)).run();
+		const latest = old.schedules[old.schedules.length - 1];
+		const unchanged =
+			latest.dose === dose &&
+			latest.everyDays === everyDays &&
+			latest.times.join() === times.join();
+		if (unchanged) return id;
+		// With nothing recorded there is no past to protect, so the plan itself is corrected.
+		if (old.doses.length === 0 || latest.validFrom >= today) {
+			tx.update(treatmentSchedule)
+				.set(plan)
+				.where(
+					and(
+						eq(treatmentSchedule.treatmentId, id),
+						eq(treatmentSchedule.validFrom, latest.validFrom)
+					)
+				)
+				.run();
+		} else {
+			tx.insert(treatmentSchedule)
+				.values({ treatmentId: id, validFrom: today, ...plan })
+				.run();
+		}
+		return id;
+	});
+}
+
+const mine = (petId: string, id: string) => and(eq(treatment.id, id), eq(treatment.petId, petId));
+
+export function setTreatmentStartsOn(db: Db, petId: string, id: string, startsOn: boolean) {
+	db.update(treatment).set({ startsOn }).where(mine(petId, id)).run();
+}
+
+/** Moves the last day forward, for example after a skipped dose. */
+export function extendTreatment(db: Db, petId: string, id: string, days: number) {
+	const endDate = db.select().from(treatment).where(mine(petId, id)).get()?.endDate;
+	if (!endDate) return;
+	db.update(treatment)
+		.set({ endDate: addDays(endDate, days) })
+		.where(mine(petId, id))
+		.run();
+}
+
+/** Removes a treatment entered by mistake. One with recorded doses stays, as part of the history. */
+export function removeTreatment(db: Db, petId: string, id: string) {
+	const used = db.select().from(doseLog).where(eq(doseLog.treatmentId, id)).limit(1).get();
+	if (!used) db.delete(treatment).where(mine(petId, id)).run();
+}

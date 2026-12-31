@@ -8,7 +8,9 @@
 	const links = [
 		{ href: resolve('/settings/profile'), label: m.profile },
 		{ href: resolve('/settings/defaults'), label: m.defaults },
-		{ href: resolve('/settings/account'), label: m.account }
+		{ href: resolve('/settings/account'), label: m.account },
+		{ href: resolve('/settings/install'), label: m.install },
+		{ href: resolve('/settings/backup'), label: m.backup }
 	];
 	const names = { it: m.language_it, en: m.language_en };
 </script>

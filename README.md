@@ -2,7 +2,7 @@
 
 Diario quotidiano della salute del gatto: pasti, medicine, pipì, cacche, peso, note ed episodi. App web in italiano e inglese, pensata per il telefono e comoda anche da PC.
 
-**Stato: fase 1.** Si possono registrare le giornate. Medicine, cure, import, export e grafici arrivano con le fasi successive.
+**Stato: fase 2.** Si possono registrare le giornate, le medicine e i cicli di cura. Import, export e grafici arrivano con le fasi successive.
 
 ## Avvio su Debian
 
@@ -35,19 +35,36 @@ git pull
 docker compose up -d --build
 ```
 
-### Certificato HTTPS sui dispositivi
+### App sul telefono
 
-Caddy crea un certificato valido solo per la tua rete. Esportalo e installalo una volta su ogni dispositivo:
+Il telefono installa l'app solo da un indirizzo HTTPS di cui si fida. Caddy crea un certificato valido solo per la tua rete:
+
+1. In `.env` scrivi in `APP_HOST` l'indirizzo IP del server, poi esegui `docker compose up -d`.
+2. Dal telefono apri `http://<indirizzo-del-server>:8080` e vai in **Altro → Installa sul telefono**. La pagina scarica il certificato e spiega i passaggi per iPhone e Android.
+
+Da telefono si scarica solo la parte pubblica del certificato. La chiave privata resta nel volume `caddy`: se cancelli il volume, i dispositivi devono installare un certificato nuovo.
+
+## Dati e backup
+
+Database e foto sono nel volume `data`. `docker compose down -v` cancella tutti i dati, backup compresi.
+
+Ogni notte, dalle 3, l'app copia database e foto in `/data/backups/daily` e conserva gli ultimi 30 giorni. Da **Altro → Backup** puoi vedere le copie e crearne una subito. Prima di ogni aggiornamento della struttura del database l'app salva una copia anche in `/data/backups`.
+
+Le copie stanno sullo stesso server, quindi portale ogni tanto altrove. Contengono anche i dati di accesso, protetti ma da non condividere:
 
 ```sh
-docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./pet-health-root.crt
+docker compose cp app:/data/backups ./backups
 ```
 
-Installa solo questo file, `root.crt`. Le chiavi private restano nel volume `caddy`.
+Per ripristinare un giorno, per esempio il 30 dicembre:
 
-## Dati
+```sh
+docker compose stop app
+docker compose run --rm app node scripts/restore.js 2026-12-30
+docker compose up -d
+```
 
-Database e foto sono nel volume `data`. Prima di ogni aggiornamento della sua struttura l'app ne salva una copia in `/data/backups`. `docker compose down -v` cancella tutti i dati.
+I dati presenti prima del ripristino restano in `/data/backups/before-restore-…`.
 
 ## Sviluppo
 

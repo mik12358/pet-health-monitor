@@ -3,6 +3,7 @@ import type { LocalDate } from '#lib/domain/dates.js';
 import { applyCount, type Counter, type CounterAction } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
 import { counterOperation, day, dayNote, episode, food, meal } from '../db/schema.js';
+import { dosesOn, setDose } from './treatments.js';
 import { findOrAddFood, mealsOn, notesOn, type MealFields } from './defaults.js';
 
 /**
@@ -99,6 +100,7 @@ export function getDay(db: Db, petId: string, date: LocalDate) {
 				.limit(1)
 				.get() ?? null,
 		meals,
+		doses: dosesOn(db, petId, date, confirmed),
 		notes,
 		episodes: db
 			.select()
@@ -250,9 +252,14 @@ export function removeEpisode(db: Db, petId: string, id: string) {
 export function confirmDay(db: Db, petId: string, date: LocalDate) {
 	db.transaction((tx) => {
 		const inside = tx as unknown as Db;
-		const { meals, notes } = getDay(inside, petId, date);
+		const { meals, doses, notes } = getDay(inside, petId, date);
 		for (const item of meals) {
 			if (item.state === 'suggested') setDefaultMeal(inside, petId, date, item.key, true);
+		}
+		for (const item of doses) {
+			if (item.state === 'suggested') {
+				setDose(inside, petId, date, item.treatmentId, item.slot, true);
+			}
 		}
 		for (const item of notes) {
 			if (item.state === 'suggested') setDefaultNote(inside, petId, date, item.id, true);

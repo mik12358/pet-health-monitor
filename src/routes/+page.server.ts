@@ -12,6 +12,7 @@ import { mealFields } from '#lib/server/meal-fields.js';
 import * as days from '#lib/server/services/days.js';
 import { listFoods } from '#lib/server/services/defaults.js';
 import { requirePet } from '#lib/server/services/pets.js';
+import { setDose } from '#lib/server/services/treatments.js';
 import { pastOrToday, today } from '#lib/server/today.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -49,6 +50,9 @@ const id = z.string().min(1).max(64);
 export const actions: Actions = {
 	meal: save({ id, on: checkbox }, ({ db, pet, date }, f) =>
 		days.setDefaultMeal(db, pet.id, date, f.id, f.on)
+	),
+	dose: save({ id, slot: id, on: checkbox }, ({ db, pet, date }, f) =>
+		setDose(db, pet.id, date, f.id, f.slot, f.on)
 	),
 	amounts: save(
 		{

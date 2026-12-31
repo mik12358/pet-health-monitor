@@ -18,7 +18,7 @@
 			icon: 'charts'
 		},
 		{
-			href: resolve('/[section=section]', { section: 'treatments' }),
+			href: resolve('/treatments'),
 			label: m.nav_treatments,
 			icon: 'treatments'
 		},

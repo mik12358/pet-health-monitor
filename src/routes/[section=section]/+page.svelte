@@ -7,8 +7,7 @@
 
 	const copy = {
 		history: { title: m.nav_history, text: m.history_empty },
-		charts: { title: m.nav_charts, text: m.charts_empty },
-		treatments: { title: m.nav_treatments, text: m.treatments_empty }
+		charts: { title: m.nav_charts, text: m.charts_empty }
 	};
 	const section = $derived(copy[params.section]);
 </script>

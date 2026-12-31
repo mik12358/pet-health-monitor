@@ -1,0 +1,68 @@
+import { z } from 'zod';
+import {
+	checkbox,
+	doseAmount,
+	localDateField,
+	optionalDate,
+	optionalText,
+	readForm,
+	requiredText,
+	timesOfDay
+} from '#lib/server/forms.js';
+import { requirePet } from '#lib/server/services/pets.js';
+import * as service from '#lib/server/services/treatments.js';
+import { today } from '#lib/server/today.js';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = () => {
+	const { db, pet } = requirePet();
+	return {
+		today: today(),
+		treatments: service.overview(db, pet.id, today()),
+		medications: service.listMedications(db)
+	};
+};
+
+const treatment = z
+	.object({
+		id: optionalText(64),
+		name: requiredText(80),
+		kind: z.enum(['medicine', 'supplement']),
+		dose: doseAmount,
+		unit: requiredText(30),
+		times: timesOfDay,
+		everyDays: z.coerce.number().int().min(1).max(365),
+		startDate: localDateField,
+		endDate: optionalDate,
+		notes: optionalText(2000)
+	})
+	.refine((t) => !t.endDate || t.endDate >= t.startDate, { path: ['endDate'] });
+const one = z.object({ id: z.string(), startsOn: checkbox });
+
+export const actions: Actions = {
+	save: async ({ request }) => {
+		const { data, problem } = readForm(treatment, await request.formData());
+		if (problem) return problem;
+		const { db, pet } = requirePet();
+		const { id, ...fields } = data;
+		service.saveTreatment(db, pet.id, id, fields, today());
+	},
+	startsOn: async ({ request }) => {
+		const { data, problem } = readForm(one, await request.formData());
+		if (problem) return problem;
+		const { db, pet } = requirePet();
+		service.setTreatmentStartsOn(db, pet.id, data.id, data.startsOn);
+	},
+	extend: async ({ request }) => {
+		const { data, problem } = readForm(one, await request.formData());
+		if (problem) return problem;
+		const { db, pet } = requirePet();
+		service.extendTreatment(db, pet.id, data.id, 1);
+	},
+	remove: async ({ request }) => {
+		const { data, problem } = readForm(one, await request.formData());
+		if (problem) return problem;
+		const { db, pet } = requirePet();
+		service.removeTreatment(db, pet.id, data.id);
+	}
+};

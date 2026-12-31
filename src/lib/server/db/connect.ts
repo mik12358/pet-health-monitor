@@ -17,7 +17,6 @@ export function connect(dataDir: string, migrationsFolder = 'drizzle') {
 
 	const client = new Database(file);
 	client.pragma('journal_mode = WAL');
-	client.pragma('foreign_keys = ON');
 	client.pragma('busy_timeout = 5000');
 
 	if (existed && hasPendingMigrations(client, migrationsFolder)) {
@@ -25,7 +24,11 @@ export function connect(dataDir: string, migrationsFolder = 'drizzle') {
 	}
 
 	const db = drizzle(client, { schema });
+	// A migration that rebuilds a table drops the old one, which would delete the rows that refer to
+	// it. The switch inside the migration has no effect in a transaction, so it is set here.
+	client.pragma('foreign_keys = OFF');
 	migrate(db, { migrationsFolder });
+	client.pragma('foreign_keys = ON');
 	return { client, db };
 }
 

@@ -10,7 +10,15 @@
 	import PetPhoto from '#lib/components/PetPhoto.svelte';
 	import { addDays, formatDate, formatShortDate } from '#lib/domain/dates.js';
 	import { formatWeight } from '#lib/domain/weight.js';
-	import { ageLabel, episodeLabels, labelOf, momentLabels, severityLabels } from '#lib/labels.js';
+	import {
+		ageLabel,
+		doseLabel,
+		episodeLabels,
+		labelOf,
+		momentLabels,
+		progressLabel,
+		severityLabels
+	} from '#lib/labels.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import type { PageProps } from './$types';
@@ -24,7 +32,7 @@
 	const isYesterday = $derived(day.date === addDays(data.today, -1));
 	const longDate = $derived(formatDate(day.date, locale));
 	const pending = $derived(
-		[...day.meals, ...day.notes].filter((item) => item.state === 'suggested').length
+		[...day.meals, ...day.doses, ...day.notes].filter((item) => item.state === 'suggested').length
 	);
 
 	const problem = $derived(form?.field === 'weight' ? undefined : form?.message);
@@ -65,6 +73,8 @@
 		]
 			.filter(Boolean)
 			.join(', ');
+
+	const isOn = (state: string) => state === 'recorded' || state === 'suggested';
 
 	const now = () =>
 		isToday ? new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -116,55 +126,90 @@
 	{/if}
 
 	<div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
-		<section>
-			<h2 class="heading">{m.meals()}</h2>
-			{#if day.meals.length === 0}
-				<p class="mt-2 text-muted">{m.meals_empty()}</p>
-				<a class="button-quiet -ml-3" href={resolve('/settings/defaults')}>{m.defaults()}</a>
-			{/if}
-			<ul class="mt-2">
-				{#each day.meals as item (item.key)}
-					<li class="border-b border-line">
-						<div class="flex min-h-16 items-center gap-3">
-							{#if item.defaultMealId}
-								{@render tick(item.defaultMealId, item.food, item.state)}
-							{:else}
-								<span class="round bg-accent text-on-accent"><Icon name="check" /></span>
-							{/if}
-							<button
-								class="min-h-14 flex-1 cursor-pointer text-left"
-								aria-label={m.amounts_edit({ food: `${item.food}, ${mealDetail(item)}` })}
-								aria-expanded={editing === item.key}
-								onclick={() => (editing = editing === item.key ? undefined : item.key)}
-							>
-								<span class={['block font-semibold', item.state === 'off' && 'text-muted']}>
-									{item.food}
-								</span>
-								<span class="block text-sm text-muted">{mealDetail(item)}</span>
-							</button>
-						</div>
-						{#if editing === item.key}{@render amountsForm(item)}{/if}
-					</li>
-				{/each}
-			</ul>
-			{#if editing === 'meal'}
-				<form
-					method="POST"
-					action="?/extraMeal"
-					class="flex flex-col gap-3 py-4"
-					{@attach enhance(saveAndClose)}
-				>
-					{@render dateField()}
-					<MealFields foods={data.foods} />
-					<FormMessage message={problem} />
-					{@render formButtons()}
-				</form>
-			{:else}
-				<button class="button-quiet mt-2 -ml-3" onclick={() => (editing = 'meal')}>
-					<Icon name="plus" />{m.meal_add()}
-				</button>
-			{/if}
-		</section>
+		<div class="flex flex-col gap-8">
+			<section>
+				<h2 class="heading">{m.meals()}</h2>
+				{#if day.meals.length === 0}
+					<p class="mt-2 text-muted">{m.meals_empty()}</p>
+					<a class="button-quiet -ml-3" href={resolve('/settings/defaults')}>{m.defaults()}</a>
+				{/if}
+				<ul class="mt-2">
+					{#each day.meals as item (item.key)}
+						<li class="border-b border-line">
+							<div class="flex min-h-16 items-center gap-3">
+								{#if item.defaultMealId}
+									{@render tick(item.defaultMealId, item.food, item.state)}
+								{:else}
+									<span class="round bg-accent text-on-accent"><Icon name="check" /></span>
+								{/if}
+								<button
+									class="min-h-14 flex-1 cursor-pointer text-left"
+									aria-label={m.amounts_edit({ food: `${item.food}, ${mealDetail(item)}` })}
+									aria-expanded={editing === item.key}
+									onclick={() => (editing = editing === item.key ? undefined : item.key)}
+								>
+									<span class={['block font-semibold', item.state === 'off' && 'text-muted']}>
+										{item.food}
+									</span>
+									<span class="block text-sm text-muted">{mealDetail(item)}</span>
+								</button>
+							</div>
+							{#if editing === item.key}{@render amountsForm(item)}{/if}
+						</li>
+					{/each}
+				</ul>
+				{#if editing === 'meal'}
+					<form
+						method="POST"
+						action="?/extraMeal"
+						class="flex flex-col gap-3 py-4"
+						{@attach enhance(saveAndClose)}
+					>
+						{@render dateField()}
+						<MealFields foods={data.foods} />
+						<FormMessage message={problem} />
+						{@render formButtons()}
+					</form>
+				{:else}
+					<button class="button-quiet mt-2 -ml-3" onclick={() => (editing = 'meal')}>
+						<Icon name="plus" />{m.meal_add()}
+					</button>
+				{/if}
+			</section>
+
+			<section>
+				<h2 class="heading">{m.medicines()}</h2>
+				{#if day.doses.length === 0}
+					<p class="mt-2 text-muted">{m.medicines_empty()}</p>
+					<a class="button-quiet -ml-3" href={resolve('/treatments')}>{m.nav_treatments()}</a>
+				{/if}
+				<ul class="mt-2">
+					{#each day.doses as item (item.treatmentId + item.slot)}
+						<li class="flex min-h-18 items-center gap-3 border-b border-line py-2">
+							{@render tick(item.treatmentId, `${item.name}, ${item.slot}`, item.state, item.slot)}
+							<div class="flex-1">
+								<p
+									class={[
+										'font-semibold',
+										(item.state === 'off' || item.state === 'skipped') && 'text-muted'
+									]}
+								>
+									{item.name}
+								</p>
+								<p class="text-sm text-muted">
+									{item.slot}, {doseLabel(
+										item.dose,
+										item.unit,
+										locale
+									)}{#if item.state === 'skipped'}<strong>, {m.dose_skipped()}</strong>{/if}
+								</p>
+								<p class="text-sm text-muted">{progressLabel(item.progress)}</p>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		</div>
 
 		<div class="flex flex-col gap-8">
 			<div>
@@ -300,7 +345,7 @@
 {#snippet toggleFields(id: string, state: string)}
 	{@render dateField()}
 	<input type="hidden" name="id" value={id} />
-	<input type="hidden" name="on" value={String(state === 'off')} />
+	<input type="hidden" name="on" value={String(!isOn(state))} />
 {/snippet}
 
 {#snippet formButtons()}
@@ -312,17 +357,18 @@
 	</div>
 {/snippet}
 
-{#snippet tick(id: string, name: string, state: Day['meals'][number]['state'])}
-	<form method="POST" action="?/meal" {@attach enhance(save)}>
+{#snippet tick(id: string, name: string, state: Day['doses'][number]['state'], slot?: string)}
+	<form method="POST" action={slot ? '?/dose' : '?/meal'} {@attach enhance(save)}>
 		{@render toggleFields(id, state)}
+		{#if slot}<input type="hidden" name="slot" value={slot} />{/if}
 		<button
 			aria-label={name}
-			aria-pressed={state !== 'off'}
+			aria-pressed={isOn(state)}
 			class={[
 				'round border-2',
 				state === 'recorded' && 'border-accent bg-accent text-on-accent',
 				state === 'suggested' && 'border-dashed border-accent bg-soft text-accent',
-				state === 'off' && 'border-line'
+				!isOn(state) && 'border-line'
 			]}
 		>
 			{#if state !== 'off'}<Icon name="check" />{/if}

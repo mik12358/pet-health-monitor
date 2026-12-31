@@ -32,6 +32,21 @@ export const optionalGrams = z
 	.optional()
 	.transform((value) => (value?.trim() ? decimal(value) : null))
 	.pipe(z.number().min(0).max(2000).nullable());
+export const doseAmount = z
+	.string()
+	.min(1)
+	.transform(decimal)
+	.pipe(z.number().positive().max(100_000));
+/** Times of day in one field, such as "08:00,20:00". They come back sorted, without repeats. */
+export const timesOfDay = z
+	.string()
+	.transform((value) => [...new Set(value.split(',').filter(Boolean))].sort())
+	.pipe(
+		z
+			.array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/))
+			.min(1)
+			.max(12)
+	);
 export const optionalWeight = z.string().transform((value, context) => {
 	if (!value.trim()) return null;
 	const parsed = parseWeight(value);
@@ -48,6 +63,7 @@ export function readForm<T extends z.ZodType>(schema: T, form: FormData) {
 }
 
 function messageFor(field: string) {
+	if (field === 'endDate') return m.error_dates();
 	if (field === 'weight') return m.error_weight();
 	if (field === 'password' || field === 'next') return m.error_password_short();
 	if (field === 'username') return m.error_username();
