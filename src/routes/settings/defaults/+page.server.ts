@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { checkbox, readForm, requiredText } from '#lib/server/forms.js';
-import { mealFields } from '#lib/server/meal-fields.js';
+import { checkbox, mealFields, requiredText } from '#lib/fields.js';
+import { readForm } from '#lib/server/forms.js';
 import * as defaults from '#lib/server/services/defaults.js';
 import { requirePet } from '#lib/server/services/pets.js';
 import { today } from '#lib/server/today.js';

@@ -31,7 +31,6 @@
 	"error_check_fields": "Controlla i campi e riprova.",
 	"error_weight": "Scrivi il peso in kg, per esempio 4,20.",
 	"error_photo": "Usa una foto JPEG, PNG o WebP.",
-	"error_count": "Non salvato",
 	"retry": "Riprova",
 	"save": "Salva",
 	"saved": "Salvato",
@@ -331,5 +330,15 @@
 	"filter_weight": "Con il peso",
 	"filter_incomplete": "Da completare",
 	"history_none": "Nessun giorno corrisponde al filtro.",
-	"history_days": "Giorni del mese"
+	"history_days": "Giorni del mese",
+	"sync_offline": "Senza connessione",
+	"sync_explain": "Puoi continuare a registrare in Oggi: le modifiche partono da sole appena il server risponde. Le altre pagine hanno bisogno del server.",
+	"sync_waiting": "Modifiche da inviare: {count}.",
+	"sync_reconnect": "Ricollega",
+	"sync_sign_in": "Accedi per inviarle",
+	"sync_refused": "Una modifica non è stata salvata",
+	"close": "Chiudi",
+	"offline_no_day": "Questo giorno non è salvato sul dispositivo. Aprilo quando torna la connessione.",
+	"offline_no_copy": "Su questo dispositivo non c'è ancora una copia del diario. Apri l'app una volta con la connessione.",
+	"guide": "Guida"
 }

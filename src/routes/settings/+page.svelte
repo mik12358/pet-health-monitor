@@ -2,10 +2,12 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import { version } from '../../../package.json';
+	import { forgetSnapshot } from '#lib/offline/snapshot.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, locales, setLocale } from '#lib/paraglide/runtime.js';
 
 	const links = [
+		{ href: resolve('/settings/guide'), label: m.guide },
 		{ href: resolve('/settings/profile'), label: m.profile },
 		{ href: resolve('/settings/defaults'), label: m.defaults },
 		{ href: resolve('/settings/import'), label: m.data_import },
@@ -51,7 +53,7 @@
 		{/each}
 	</div>
 </fieldset>
-<form method="POST" action="?/signOut" class="mt-8">
+<form method="POST" action="?/signOut" class="mt-8" onsubmit={forgetSnapshot}>
 	<button class="chip">{m.sign_out()}</button>
 </form>
 <p class="mt-8 text-sm text-muted">{m.version({ version })}</p>

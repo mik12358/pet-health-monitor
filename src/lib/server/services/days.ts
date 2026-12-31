@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
 import type { LocalDate } from '#lib/domain/dates.js';
 import { applyCount, type Counter, type CounterAction } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
-import { counterOperation, day, dayNote, episode, food, meal } from '../db/schema.js';
+import { day, dayNote, episode, food, meal } from '../db/schema.js';
 import { dosesOn, setDose } from './treatments.js';
 import { findOrAddFood, mealsOn, notesOn, type MealFields } from './defaults.js';
 
@@ -103,13 +103,21 @@ export function getDay(db: Db, petId: string, date: LocalDate) {
 		doses: dosesOn(db, petId, date, confirmed),
 		notes,
 		episodes: db
-			.select()
+			.select({
+				id: episode.id,
+				time: episode.time,
+				type: episode.type,
+				severity: episode.severity,
+				notes: episode.notes
+			})
 			.from(episode)
 			.where(and(eq(episode.petId, petId), eq(episode.date, date)))
 			.orderBy(asc(episode.time), asc(episode.id))
 			.all()
 	};
 }
+
+export type Day = ReturnType<typeof getDay>;
 
 function setDay(
 	db: Db,
@@ -129,33 +137,17 @@ export const setWeight = (db: Db, petId: string, date: LocalDate, weightGrams: n
 export const setFreeNote = (db: Db, petId: string, date: LocalDate, notes: string | null) =>
 	setDay(db, petId, date, { notes });
 
-const OPERATIONS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
-
-/** Applies one tap on a counter and returns the count. The same `operationId` counts once. */
+/** Applies one tap on a counter. */
 export function count(
 	db: Db,
 	petId: string,
 	date: LocalDate,
 	counter: Counter,
-	action: CounterAction,
-	operationId: string
+	action: CounterAction
 ) {
 	const column = counter === 'pee' ? 'peeCount' : 'poopCount';
-	return db.transaction((tx) => {
-		const current = tx.select().from(day).where(oneDay(petId, date)).get()?.[column] ?? null;
-		const isNew = tx
-			.insert(counterOperation)
-			.values({ id: operationId })
-			.onConflictDoNothing()
-			.run().changes;
-		if (!isNew) return current;
-		const next = applyCount(current, action);
-		setDay(tx as unknown as Db, petId, date, { [column]: next });
-		tx.delete(counterOperation)
-			.where(lt(counterOperation.createdAt, new Date(Date.now() - OPERATIONS_KEPT_MS)))
-			.run();
-		return next;
-	});
+	const current = db.select().from(day).where(oneDay(petId, date)).get()?.[column] ?? null;
+	setDay(db, petId, date, { [column]: applyCount(current, action) });
 }
 
 /** Records whether a default meal was given. */
@@ -200,10 +192,16 @@ export function setMealAmounts(
 		.run();
 }
 
-export function addExtraMeal(db: Db, petId: string, date: LocalDate, fields: MealFields) {
+export function addExtraMeal(
+	db: Db,
+	petId: string,
+	date: LocalDate,
+	fields: MealFields,
+	id?: string
+) {
 	const { id: foodId } = findOrAddFood(db, fields.food, fields.kind);
 	db.insert(meal)
-		.values({ petId, date, foodId, gramsOffered: fields.grams, moment: fields.moment })
+		.values({ id, petId, date, foodId, gramsOffered: fields.grams, moment: fields.moment })
 		.run();
 }
 
@@ -235,10 +233,11 @@ export function addEpisode(
 	db: Db,
 	petId: string,
 	date: LocalDate,
-	fields: Pick<typeof episode.$inferInsert, 'time' | 'type' | 'severity' | 'notes'>
+	fields: Pick<typeof episode.$inferInsert, 'time' | 'type' | 'severity' | 'notes'>,
+	id?: string
 ) {
 	db.insert(episode)
-		.values({ petId, date, ...fields })
+		.values({ id, petId, date, ...fields })
 		.run();
 }
 

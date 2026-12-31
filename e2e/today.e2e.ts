@@ -3,7 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 const pressed = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const counter = (page: Page, name: string) => page.getByRole('region', { name });
 const saved = (page: Page, action: string) =>
-	page.waitForResponse((r) => r.url().includes(`?/${action}`) && r.ok());
+	page.waitForResponse(
+		(r) =>
+			r.url().endsWith('/api/record') &&
+			r.ok() &&
+			(r.request().postDataJSON() as { action: string }).action === action
+	);
 
 test('records a whole day and keeps it', async ({ page }) => {
 	await page.goto('/');
@@ -39,6 +44,7 @@ test('records a whole day and keeps it', async ({ page }) => {
 	await page.getByLabel('Intensità').selectOption('Lieve');
 	await page.getByRole('button', { name: 'Salva' }).click();
 	await expect(page.getByText('07:15, Lieve')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Aggiungi un episodio' })).toBeFocused();
 
 	await page.getByRole('button', { name: 'Conferma giornata' }).click();
 	await expect(page.getByText('Giornata confermata')).toBeVisible();
@@ -83,12 +89,11 @@ test('keeps taps made without a connection and sends them once', async ({ page, 
 
 	await context.setOffline(true);
 	await poop.getByRole('button', { name: 'Aggiungi' }).click();
-	await expect(poop.getByRole('alert')).toHaveText('Non salvato');
+	await expect(page.getByText('Modifiche da inviare: 1.')).toBeVisible();
 	await expect(poop.getByRole('status')).toHaveText('1');
 
 	await context.setOffline(false);
-	await poop.getByRole('button', { name: 'Riprova' }).click();
-	await expect(poop.getByRole('alert')).toHaveCount(0);
+	await expect(page.getByText('Modifiche da inviare')).toHaveCount(0); // sent without a tap
 	await page.reload();
 	await expect(poop.getByRole('status')).toHaveText('1');
 });

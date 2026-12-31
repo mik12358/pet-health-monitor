@@ -33,7 +33,7 @@ beforeEach(() => {
 	connection = connect(dir);
 	db = connection.db;
 	petId = savePet(db, { name: 'Micia' }).id;
-	days.count(db, petId, OLD, 'pee', 'add', 'operation');
+	days.count(db, petId, OLD, 'pee', 'add');
 	days.setWeight(db, petId, OLD, 4000);
 	days.addExtraMeal(db, petId, OLD, { food: 'Wet', kind: 'wet', grams: 80, moment: null });
 });

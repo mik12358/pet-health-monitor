@@ -14,11 +14,10 @@ let dir: string;
 let connection: ReturnType<typeof connect>;
 let db: Db;
 let petId: string;
-let operation = 0;
 
 const pee = (date: string, count: number) => {
-	days.count(db, petId, date, 'pee', 'none', `o${operation++}`);
-	for (let i = 0; i < count; i++) days.count(db, petId, date, 'pee', 'add', `o${operation++}`);
+	days.count(db, petId, date, 'pee', 'none');
+	for (let i = 0; i < count; i++) days.count(db, petId, date, 'pee', 'add');
 };
 const chart = (start: string, end = TODAY) => chartData(db, petId, start, end, TODAY);
 

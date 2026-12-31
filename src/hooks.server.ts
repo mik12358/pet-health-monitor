@@ -25,7 +25,7 @@ const language: Handle = ({ event, resolve }) =>
 		)
 	);
 
-const open = new Set(['/login', '/setup', '/healthz']);
+const open = new Set(['/login', '/setup', '/healthz', '/offline']);
 
 /** Everything needs a signed-in user, except the pages listed above. */
 const access: Handle = async ({ event, resolve }) => {

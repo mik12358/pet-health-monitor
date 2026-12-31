@@ -2,7 +2,9 @@
 
 Diario quotidiano della salute del gatto: pasti, medicine, pipì, cacche, peso, note ed episodi. App web in italiano e inglese, pensata per il telefono e comoda anche da PC.
 
-**Stato: fase 4.** Si possono registrare le giornate, le medicine e i cicli di cura, importare un diario da Excel o CSV ed esportarlo, e rivedere tutto nei grafici e nello storico. L'uso senza connessione e le rifiniture arrivano con la fase successiva.
+[English version](README.en.md)
+
+Si registrano le giornate anche senza connessione, si seguono i cicli di cura, si importa un diario da Excel o CSV e si rivede tutto nei grafici e nello storico. La guida all'uso è nell'app, in **Altro → Guida**.
 
 ## Avvio su Debian
 
@@ -41,6 +43,8 @@ Il telefono installa l'app solo da un indirizzo HTTPS di cui si fida. Caddy crea
 
 1. In `.env` scrivi in `APP_HOST` l'indirizzo IP del server, poi esegui `docker compose up -d`.
 2. Dal telefono apri `http://<indirizzo-del-server>:8080` e vai in **Altro → Installa sul telefono**. La pagina scarica il certificato e spiega i passaggi per iPhone e Android.
+
+Da quell'indirizzo l'app si apre anche senza connessione: il pannello Oggi continua a registrare e invia tutto quando il server risponde.
 
 Da telefono si scarica solo la parte pubblica del certificato. La chiave privata resta nel volume `caddy`: se cancelli il volume, i dispositivi devono installare un certificato nuovo.
 
@@ -84,4 +88,4 @@ Serve Node.js 26 (o almeno 22.17).
 | `npm run build && npm run test:e2e` | Test nel browser                                    |
 | `npm run db:generate`               | Crea una migrazione dopo una modifica a `schema.ts` |
 
-I testi sono in `messages/it.json` e `messages/en.json`.
+I testi sono in `messages/it.json` e `messages/en.json`, la guida in `src/lib/guide.ts`.

@@ -108,8 +108,10 @@ describe('default notes', () => {
 });
 
 describe('counters', () => {
-	const tap = (action: 'add' | 'remove' | 'none', id: string = crypto.randomUUID()) =>
-		days.count(db, petId, TODAY, 'pee', action, id);
+	const tap = (action: 'add' | 'remove' | 'none') => {
+		days.count(db, petId, TODAY, 'pee', action);
+		return days.getDay(db, petId, TODAY).pee;
+	};
 
 	it('go from not recorded to a number and back', () => {
 		expect(tap('add')).toBe(1);
@@ -117,11 +119,6 @@ describe('counters', () => {
 		expect(tap('remove')).toBeNull();
 		expect(tap('none')).toBe(0);
 		expect(days.getDay(db, petId, TODAY)).toMatchObject({ pee: 0, poop: null });
-	});
-
-	it('count a repeated tap once', () => {
-		expect(tap('add', 'same')).toBe(1);
-		expect(tap('add', 'same')).toBe(1);
 	});
 });
 

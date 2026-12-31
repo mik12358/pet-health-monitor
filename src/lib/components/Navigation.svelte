@@ -26,7 +26,9 @@
 	] as const;
 
 	const isCurrent = (href: string) =>
-		href === resolve('/') ? page.url.pathname === href : page.url.pathname.startsWith(href);
+		href === resolve('/')
+			? page.url.pathname === href || page.url.pathname === resolve('/offline')
+			: page.url.pathname.startsWith(href);
 </script>
 
 <nav

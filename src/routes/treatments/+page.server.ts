@@ -5,10 +5,10 @@ import {
 	localDateField,
 	optionalDate,
 	optionalText,
-	readForm,
 	requiredText,
 	timesOfDay
-} from '#lib/server/forms.js';
+} from '#lib/fields.js';
+import { readForm } from '#lib/server/forms.js';
 import { requirePet } from '#lib/server/services/pets.js';
 import * as service from '#lib/server/services/treatments.js';
 import { today } from '#lib/server/today.js';

@@ -1,18 +1,9 @@
-import { z } from 'zod';
-import { episodeTypes, severities } from '#lib/domain/options.js';
-import {
-	checkbox,
-	grams,
-	optionalGrams,
-	optionalText,
-	optionalWeight,
-	readForm
-} from '#lib/server/forms.js';
-import { mealFields } from '#lib/server/meal-fields.js';
+import { fail } from '@sveltejs/kit';
+import { isAction, recordFields } from '#lib/domain/records.js';
 import * as days from '#lib/server/services/days.js';
 import { listFoods } from '#lib/server/services/defaults.js';
 import { requirePet } from '#lib/server/services/pets.js';
-import { setDose } from '#lib/server/services/treatments.js';
+import { save } from '#lib/server/services/records.js';
 import { pastOrToday, today } from '#lib/server/today.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -28,67 +19,21 @@ export const load: PageServerLoad = ({ url }) => {
 	};
 };
 
-type Target = ReturnType<typeof requirePet> & { date: string };
-
-/** An action that validates its fields and the day, then saves. */
-const save =
-	<T extends z.ZodRawShape>(
-		shape: T,
-		run: (target: Target, fields: z.output<z.ZodObject<T>>) => unknown
-	) =>
-	async ({ request }: { request: Request }) => {
-		const form = await request.formData();
-		const day = readForm(z.object({ date: pastOrToday }), form);
-		if (day.problem) return day.problem;
-		const fields = readForm(z.object(shape), form);
-		if (fields.problem) return fields.problem;
-		run({ ...requirePet(), date: day.data.date }, fields.data);
-	};
-
-const id = z.string().min(1).max(64);
-
-export const actions: Actions = {
-	meal: save({ id, on: checkbox }, ({ db, pet, date }, f) =>
-		days.setDefaultMeal(db, pet.id, date, f.id, f.on)
-	),
-	dose: save({ id, slot: id, on: checkbox }, ({ db, pet, date }, f) =>
-		setDose(db, pet.id, date, f.id, f.slot, f.on)
-	),
-	amounts: save(
-		{
-			mealId: optionalText(64),
-			defaultMealId: optionalText(64),
-			offered: grams,
-			eaten: optionalGrams
-		},
-		({ db, pet, date }, { offered, eaten, ...target }) =>
-			days.setMealAmounts(db, pet.id, date, target, { gramsOffered: offered, gramsEaten: eaten })
-	),
-	extraMeal: save(mealFields, ({ db, pet, date }, f) => days.addExtraMeal(db, pet.id, date, f)),
-	removeMeal: save({ mealId: id }, ({ db, pet, date }, f) =>
-		days.removeExtraMeal(db, pet.id, date, f.mealId)
-	),
-	weight: save({ weight: optionalWeight }, ({ db, pet, date }, f) =>
-		days.setWeight(db, pet.id, date, f.weight)
-	),
-	note: save({ id, on: checkbox }, ({ db, pet, date }, f) =>
-		days.setDefaultNote(db, pet.id, date, f.id, f.on)
-	),
-	freeNote: save({ text: optionalText(5000) }, ({ db, pet, date }, f) =>
-		days.setFreeNote(db, pet.id, date, f.text)
-	),
-	episode: save(
-		{
-			type: z.enum(episodeTypes),
-			time: z
-				.string()
-				.regex(/^([01]\d|2[0-3]):[0-5]\d$|^$/)
-				.transform((value) => value || null),
-			severity: z.enum(['', ...severities]).transform((value) => value || null),
-			notes: optionalText(1000)
-		},
-		({ db, pet, date }, f) => days.addEpisode(db, pet.id, date, f)
-	),
-	removeEpisode: save({ id }, ({ db, pet }, f) => days.removeEpisode(db, pet.id, f.id)),
-	confirm: save({}, ({ db, pet, date }) => days.confirmDay(db, pet.id, date))
-};
+/** Used until the scripts of the page are ready. After that the page sends its records itself. */
+export const actions: Actions = Object.fromEntries(
+	Object.keys(recordFields)
+		.filter(isAction)
+		.map((action) => [
+			action,
+			async ({ request }) => {
+				const { date, ...fields } = Object.fromEntries(await request.formData()) as Record<
+					string,
+					string
+				>;
+				if (!pastOrToday.safeParse(date).success) return fail(400);
+				const { db, pet } = requirePet();
+				const problem = save(db, pet.id, { id: crypto.randomUUID(), date, action, fields });
+				if (problem) return fail(400, problem);
+			}
+		])
+);

@@ -56,8 +56,8 @@ beforeEach(() => {
 	)!;
 	const wet = { food: 'Umido renal', kind: 'wet', grams: 85, moment: 'morning' } as const;
 	days.addExtraMeal(db, pet.id, '2027-01-10', wet);
-	for (let i = 0; i < 3; i++) days.count(db, pet.id, '2027-01-10', 'pee', 'add', `operation-${i}`);
-	days.count(db, pet.id, '2027-01-10', 'poop', 'none', 'operation-none');
+	for (let i = 0; i < 3; i++) days.count(db, pet.id, '2027-01-10', 'pee', 'add');
+	days.count(db, pet.id, '2027-01-10', 'poop', 'none');
 	days.setWeight(db, pet.id, '2027-01-10', 4200);
 	treatments.setDose(db, pet.id, '2027-01-10', id, '08:00', true);
 	days.confirmDay(db, pet.id, '2027-01-10');

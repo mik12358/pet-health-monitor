@@ -1,0 +1,115 @@
+import type { Locale } from './paraglide/runtime.js';
+
+type Section = { title: string; points: string[] };
+
+/** The guide in More. Names of pages and buttons must match those in `messages`. */
+export const guide: Record<Locale, Section[]> = {
+	it: [
+		{
+			title: 'Per cominciare',
+			points: [
+				'Compila il profilo del gatto in Altro, Profilo del gatto.',
+				"In Altro, Predefiniti aggiungi i cibi e le note di ogni giorno. L'interruttore decide se una voce parte già accesa.",
+				'In Cure aggiungi medicine e integratori, con orari e durata.'
+			]
+		},
+		{
+			title: 'Ogni giorno, in Oggi',
+			points: [
+				"Un cerchio tratteggiato è una proposta: conta solo dopo che l'hai toccata o hai confermato la giornata.",
+				'Tocca il nome di un pasto per scrivere quanto è stato dato e quanto è stato mangiato.',
+				'Per pipì e cacche usa più e meno. Il trattino significa non registrato. Se non ce ne sono state, scegli Segna nessuna.',
+				'Conferma giornata salva tutte le proposte accese. Puoi correggere il giorno anche dopo.',
+				'Con le frecce in alto passi ai giorni precedenti.'
+			]
+		},
+		{
+			title: 'Cicli di cura',
+			points: [
+				"Con una data di fine l'app mostra a che giorno sei e quanti ne mancano. Senza fine, la cura è continuativa.",
+				'Una cura continuativa che parte spenta è al bisogno: se non la dai, non risulta saltata.',
+				'Se cambi dose o orari, i giorni passati restano come erano.'
+			]
+		},
+		{
+			title: 'Storico e grafici',
+			points: [
+				'Nello Storico un bordo tratteggiato indica un giorno da confermare. Tocca un giorno per aprirlo.',
+				'Nei Grafici le fasce grigie sono giorni non registrati, che non contano mai come zero.',
+				'Se un cibo importato risulta Altro, aggiungilo una volta scegliendo il tipo giusto: vale anche per i giorni passati.',
+				"L'app mostra i dati e non fa diagnosi. Per ogni dubbio chiedi al veterinario."
+			]
+		},
+		{
+			title: 'Senza connessione',
+			points: [
+				"Funziona dall'indirizzo HTTPS, dopo aver aperto l'app una volta con la connessione.",
+				"Si apre Oggi, con l'ultima settimana e i 14 giorni seguenti. Le altre pagine hanno bisogno del server.",
+				"Le modifiche restano sul dispositivo e partono quando l'app è aperta e il server risponde. Su iPhone riapri l'app per inviarle.",
+				"Se due persone cambiano la stessa voce, vale l'ultima arrivata. I tocchi su pipì e cacche invece si sommano."
+			]
+		},
+		{
+			title: 'Portare i dati dentro e fuori',
+			points: [
+				"Importa legge file Excel e CSV, mostra un'anteprima e permette di annullare.",
+				'Esporta prepara un testo per il veterinario o per un assistente AI. Contiene dati sanitari: scegli tu a chi darlo.',
+				'Ogni notte il server salva una copia. Portane una altrove ogni tanto.'
+			]
+		}
+	],
+	en: [
+		{
+			title: 'Getting started',
+			points: [
+				'Fill in the profile of the cat in More, Cat profile.',
+				'In More, Defaults add the foods and notes of every day. The switch decides whether an item starts already on.',
+				'In Treatments add medicines and supplements, with their times and duration.'
+			]
+		},
+		{
+			title: 'Every day, in Today',
+			points: [
+				'A dashed circle is a suggestion: it counts only after you tap it or confirm the day.',
+				'Tap the name of a meal to write how much was given and how much was eaten.',
+				'For pee and poop use plus and minus. A dash means not recorded. If there were none, choose Mark none.',
+				'Confirm day saves every suggestion that is on. You can still correct the day later.',
+				'The arrows at the top lead to earlier days.'
+			]
+		},
+		{
+			title: 'Courses of treatment',
+			points: [
+				'With an end date the app shows which day you are on and how many are left. Without one, the treatment is long-term.',
+				"A long-term treatment that starts off is given only when needed: if you don't give it, it does not count as skipped.",
+				'If you change the dose or the times, past days stay as they were.'
+			]
+		},
+		{
+			title: 'History and charts',
+			points: [
+				'In History a dashed border marks a day that is still to confirm. Tap a day to open it.',
+				'In Charts the grey bands are days that were not recorded. They never count as zero.',
+				'If an imported food is shown as Other, add it once with the right type: it applies to past days too.',
+				'The app shows data and makes no diagnosis. For any doubt ask your vet.'
+			]
+		},
+		{
+			title: 'Without a connection',
+			points: [
+				'It works from the HTTPS address, after you have opened the app once with a connection.',
+				'Today opens, with the last week and the 14 days that follow. The other pages need the server.',
+				'Changes stay on the device and leave when the app is open and the server answers. On an iPhone, open the app again to send them.',
+				'If two people change the same item, the last one to arrive counts. Taps on pee and poop add up instead.'
+			]
+		},
+		{
+			title: 'Bringing data in and out',
+			points: [
+				'Import reads Excel and CSV files, shows a preview and can be undone.',
+				'Export prepares a text for the vet or for an AI assistant. It holds health data: you choose who gets it.',
+				'Every night the server saves a copy. Take one elsewhere from time to time.'
+			]
+		}
+	]
+};

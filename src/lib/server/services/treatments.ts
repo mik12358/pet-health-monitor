@@ -117,6 +117,7 @@ export function dosesOn(db: Db, petId: string, date: LocalDate, confirmed: boole
 					unit: t.unit,
 					dose: saved?.dose ?? schedule.dose,
 					progress: progress(t, date),
+					whenNeeded: onlyWhenNeeded(t),
 					state
 				};
 			});
