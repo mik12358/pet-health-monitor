@@ -11,8 +11,9 @@ const emptyDay = (date: LocalDate) => ({
 	pee: null as number | null,
 	poop: null as number | null,
 	weight: null as number | null,
-	/** The chosen default notes, then the free one. */
+	/** The chosen default notes. */
 	notes: [] as string[],
+	freeNote: null as string | null,
 	meals: [] as { food: string; kind: string; offered: number | null; eaten: number | null }[],
 	doses: [] as { name: string; unit: string; dose: number | null; slot: string; taken: boolean }[],
 	episodes: [] as {
@@ -47,7 +48,7 @@ export function recordedDays(db: Db, petId: string, start: LocalDate, end: Local
 		target.pee = row.peeCount;
 		target.poop = row.poopCount;
 		target.weight = row.weightGrams;
-		if (row.notes) target.notes.push(row.notes);
+		target.freeNote = row.notes;
 	}
 	for (const { date, ...row } of db
 		.select({
@@ -91,3 +92,6 @@ export function recordedDays(db: Db, petId: string, start: LocalDate, end: Local
 	}
 	return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
+
+export const notesOf = ({ notes, freeNote }: RecordedDay) =>
+	freeNote ? [...notes, freeNote] : notes;

@@ -2,7 +2,7 @@
 
 Diario quotidiano della salute del gatto: pasti, medicine, pipì, cacche, peso, note ed episodi. App web in italiano e inglese, pensata per il telefono e comoda anche da PC.
 
-**Stato: fase 3.** Si possono registrare le giornate, le medicine e i cicli di cura, importare un diario da Excel o CSV ed esportarlo. I grafici arrivano con la fase successiva.
+**Stato: fase 4.** Si possono registrare le giornate, le medicine e i cicli di cura, importare un diario da Excel o CSV ed esportarlo, e rivedere tutto nei grafici e nello storico. L'uso senza connessione e le rifiniture arrivano con la fase successiva.
 
 ## Avvio su Debian
 

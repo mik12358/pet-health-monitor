@@ -4,8 +4,16 @@
 	import Options from './Options.svelte';
 
 	type Values = { food?: string; kind?: string; grams?: number; moment?: string | null };
-	let { foods, values = {} }: { foods: { name: string }[]; values?: Values } = $props();
+	let { foods, values = {} }: { foods: { name: string; kind: string }[]; values?: Values } =
+		$props();
 	const listId = $props.id();
+	let kind: HTMLSelectElement;
+
+	/** A food that is already known brings its own kind. */
+	function fillKind(name: string) {
+		const known = foods.find((food) => food.name.toLowerCase() === name.trim().toLowerCase());
+		if (known) kind.value = known.kind;
+	}
 </script>
 
 <label class="label">
@@ -17,6 +25,7 @@
 		required
 		maxlength="80"
 		value={values.food ?? ''}
+		oninput={(event) => fillKind(event.currentTarget.value)}
 	/>
 	<datalist id={listId}>
 		{#each foods as food (food.name)}<option value={food.name}></option>{/each}
@@ -42,7 +51,7 @@
 	</label>
 	<label class="label">
 		{m.food_kind()}
-		<select class="field" name="kind" value={values.kind ?? 'wet'}>
+		<select bind:this={kind} class="field" name="kind" value={values.kind ?? 'wet'}>
 			<Options labels={kindLabels} />
 		</select>
 	</label>

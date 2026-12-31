@@ -8,12 +8,12 @@
 	const items = [
 		{ href: resolve('/'), label: m.nav_today, icon: 'today' },
 		{
-			href: resolve('/[section=section]', { section: 'history' }),
+			href: resolve('/history'),
 			label: m.nav_history,
 			icon: 'history'
 		},
 		{
-			href: resolve('/[section=section]', { section: 'charts' }),
+			href: resolve('/charts'),
 			label: m.nav_charts,
 			icon: 'charts'
 		},

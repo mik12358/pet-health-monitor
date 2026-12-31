@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import PeriodForm from '#lib/components/PeriodForm.svelte';
 	import SettingsHeader from '#lib/components/SettingsHeader.svelte';
-	import { addDays } from '#lib/domain/dates.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
@@ -15,13 +14,6 @@
 		summary: m.section_summary,
 		diary: m.section_diary
 	};
-	const periods = $derived([
-		...[30, 90, 365].map((days) => ({
-			label: m.export_days({ days }),
-			start: addDays(options.today, 1 - days)
-		})),
-		{ label: m.export_all(), start: options.first }
-	]);
 	const query = $derived(
 		[
 			['start', options.start],
@@ -33,20 +25,9 @@
 			.join('&')
 	);
 
-	let form: HTMLFormElement;
 	let text: HTMLTextAreaElement;
 	let copied = $state(false);
 
-	const update = () => form.requestSubmit();
-	function choose(start: string) {
-		const params = new FormData(form);
-		params.set('start', start);
-		params.set('end', options.today);
-		const next = [...params]
-			.map(([name, value]) => `${name}=${typeof value === 'string' ? value : ''}`)
-			.join('&');
-		void goto(`${resolve('/settings/export')}?${next}`, { replace: true, reset: false });
-	}
 	async function copy() {
 		// The clipboard interface does not exist over plain HTTP, and a browser can refuse it.
 		try {
@@ -66,69 +47,33 @@
 
 <div class="mt-6 grid gap-8 lg:grid-cols-[20rem_1fr] lg:gap-12">
 	<div class="flex flex-col gap-8">
-		<form
-			bind:this={form}
-			class="flex flex-col gap-4"
-			data-sveltekit-reset="false"
-			data-sveltekit-replacestate
-		>
-			<div class="flex flex-wrap gap-2">
-				{#each periods as period (period.label)}
-					{@render chip(
-						period.label,
-						options.start === period.start && options.end === options.today,
-						() => choose(period.start)
-					)}
-				{/each}
-			</div>
-			<div class="grid grid-cols-2 gap-3">
+		<PeriodForm period={options} lengths={[30, 90, 365]}>
+			{#snippet children(update)}
 				<label class="label">
-					{m.export_start()}
-					<input
-						class="field"
-						type="date"
-						name="start"
-						required
-						value={options.start}
-						onchange={update}
-					/>
+					{m.language()}
+					<select class="field" name="language" value={options.language} onchange={update}>
+						<option value="it">{m.language_it()}</option>
+						<option value="en">{m.language_en()}</option>
+					</select>
 				</label>
-				<label class="label">
-					{m.export_end()}
-					<input
-						class="field"
-						type="date"
-						name="end"
-						required
-						value={options.end}
-						onchange={update}
-					/>
-				</label>
-			</div>
-			<label class="label">
-				{m.language()}
-				<select class="field" name="language" value={options.language} onchange={update}>
-					<option value="it">{m.language_it()}</option>
-					<option value="en">{m.language_en()}</option>
-				</select>
-			</label>
-			<fieldset>
-				<legend class="text-sm font-semibold">{m.export_sections()}</legend>
-				{#each data.sections as section (section)}
-					<label class="flex min-h-11 items-center gap-3">
-						<input
-							type="checkbox"
-							class="size-5 accent-accent"
-							name="section"
-							value={section}
-							checked={options.sections.includes(section)}
-							onchange={update}
-						/>
-						{sectionLabels[section]()}
-					</label>
-				{/each}
-			</fieldset>
-		</form>
+				<fieldset>
+					<legend class="text-sm font-semibold">{m.export_sections()}</legend>
+					{#each data.sections as section (section)}
+						<label class="flex min-h-11 items-center gap-3">
+							<input
+								type="checkbox"
+								class="size-5 accent-accent"
+								name="section"
+								value={section}
+								checked={options.sections.includes(section)}
+								onchange={update}
+							/>
+							{sectionLabels[section]()}
+						</label>
+					{/each}
+				</fieldset>
+			{/snippet}
+		</PeriodForm>
 
 		<section>
 			<h2 class="heading">{m.export_other()}</h2>
@@ -177,14 +122,3 @@
 			value={data.markdown}></textarea>
 	</section>
 </div>
-
-{#snippet chip(label: string, active: boolean, onclick: () => void)}
-	<button
-		type="button"
-		aria-pressed={active}
-		class={['chip', active && 'border-accent bg-soft text-accent']}
-		{onclick}
-	>
-		{label}
-	</button>
-{/snippet}

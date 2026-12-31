@@ -15,14 +15,27 @@ export type MealFields = {
 	moment: string | null;
 };
 
-/** Finds a food by name, whatever its capitals, or adds it. */
-export function findOrAddFood(db: Db, name: string, kind: FoodKind) {
+/**
+ * Finds a food by name, whatever its capitals, or adds it. The kind belongs to the food, so
+ * choosing another one corrects it everywhere. Null leaves it alone, for a file that has none.
+ */
+export function findOrAddFood(db: Db, name: string, kind: FoodKind | null) {
 	const known = db
 		.select()
 		.from(food)
 		.all()
 		.find((f) => f.name.toLowerCase() === name.toLowerCase());
-	return known ?? db.insert(food).values({ name, kind }).returning().get();
+	if (!known) {
+		return db
+			.insert(food)
+			.values({ name, kind: kind ?? 'other' })
+			.returning()
+			.get();
+	}
+	if (kind && kind !== known.kind) {
+		db.update(food).set({ kind }).where(eq(food.id, known.id)).run();
+	}
+	return known;
 }
 
 export function listFoods(db: Db) {

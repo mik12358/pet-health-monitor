@@ -12,6 +12,10 @@
 	--color-on-accent: var(--on-accent);
 	--color-ginger: var(--ginger);
 	--color-ginger-soft: var(--ginger-soft);
+	--color-series-1: var(--series-1);
+	--color-series-2: var(--series-2);
+	--color-series-3: var(--series-3);
+	--color-series-other: var(--series-other);
 }
 
 :root {
@@ -25,6 +29,11 @@
 	--on-accent: light-dark(#ffffff, #07211f);
 	--ginger: light-dark(#c8641b, #e58a45);
 	--ginger-soft: light-dark(#fdf1e7, #2d2118);
+	/* Chart series, checked together for colour blindness and contrast on both backgrounds. */
+	--series-1: light-dark(#0b9088, #1fa399);
+	--series-2: #d9772b;
+	--series-3: light-dark(#7a5cf0, #9887ef);
+	--series-other: light-dark(#8a9896, #7c8d8a);
 }
 
 body {

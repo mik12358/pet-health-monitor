@@ -5,7 +5,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { Db } from '../db/connect.js';
 import * as schema from '../db/schema.js';
-import { recordedDays } from '../services/history.js';
+import { notesOf, recordedDays } from '../services/history.js';
 import type { Pet } from '../services/pets.js';
 import { doseText, episodeText } from './markdown.js';
 
@@ -52,7 +52,7 @@ export function toCsv(db: Db, pet: Pet): string {
 				.filter(({ type }) => !known.includes(type))
 				.map(episodeText)
 				.join('; '),
-			day.notes.join(' / '),
+			notesOf(day).join(' / '),
 			day.doses.map(doseText).join('; '),
 			day.confirmed ? m.yes() : m.no()
 		];

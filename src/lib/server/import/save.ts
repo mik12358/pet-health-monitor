@@ -73,7 +73,7 @@ export function saveImport(
 		const foods = new Map<string, string>();
 		const foodId = (name: string) => {
 			const key = name.toLowerCase();
-			const id = foods.get(key) ?? findOrAddFood(inside, name, 'other').id;
+			const id = foods.get(key) ?? findOrAddFood(inside, name, null).id;
 			foods.set(key, id);
 			return id;
 		};

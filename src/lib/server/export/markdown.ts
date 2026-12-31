@@ -12,7 +12,7 @@ import {
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { Db } from '../db/connect.js';
-import { recordedDays, type RecordedDay } from '../services/history.js';
+import { notesOf, recordedDays, type RecordedDay } from '../services/history.js';
 import { listConditions, type Pet } from '../services/pets.js';
 import { countDoses, treatments } from '../services/treatments.js';
 
@@ -208,7 +208,7 @@ function diary(days: RecordedDay[], { start, end }: Period) {
 			day.doses.map(doseText).join('; ') || MISSING,
 			[
 				...day.episodes.map(episodeText),
-				...day.notes.map(clean),
+				...notesOf(day).map(clean),
 				...(day.confirmed ? [] : [m.md_incomplete_day()])
 			].join('. ')
 		]);

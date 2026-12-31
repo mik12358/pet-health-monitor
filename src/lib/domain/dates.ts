@@ -49,3 +49,12 @@ export function formatShortDate(date: LocalDate, locale: string): string {
 		new Date(`${date}T00:00:00Z`)
 	);
 }
+
+/** Formats the day and the month only, such as "28 dic". */
+export function formatDayMonth(date: LocalDate, locale: string): string {
+	return new Intl.DateTimeFormat(locale, {
+		day: 'numeric',
+		month: 'short',
+		timeZone: 'UTC'
+	}).format(new Date(`${date}T00:00:00Z`));
+}
