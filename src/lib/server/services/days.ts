@@ -1,10 +1,10 @@
-import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, lt } from 'drizzle-orm';
 import type { LocalDate } from '#lib/domain/dates.js';
 import { applyCount, byTime, type Counter, type CounterAction } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
 import { day, dayNote, episode, food, meal } from '../db/schema.js';
 import { dosesOn, setDose } from './treatments.js';
-import { findOrAddFood, mealsOn, notesOn, type MealFields } from './defaults.js';
+import { findOrAddFood, listEpisodes, mealsOn, notesOn, type MealFields } from './defaults.js';
 
 /**
  * recorded: saved as given. suggested: a default that starts on, not saved yet. off: everything else.
@@ -102,6 +102,7 @@ export function getDay(db: Db, petId: string, date: LocalDate) {
 		meals,
 		doses: dosesOn(db, petId, date, confirmed),
 		notes,
+		quickEpisodes: listEpisodes(db, petId),
 		episodes: db
 			.select({
 				id: episode.id,
@@ -248,10 +249,43 @@ export function addEpisode(
 		.run();
 }
 
+export function editEpisode(
+	db: Db,
+	petId: string,
+	{
+		id,
+		...fields
+	}: { id: string } & Pick<typeof episode.$inferInsert, 'time' | 'type' | 'severity' | 'notes'>
+) {
+	const mine = and(eq(episode.id, id), eq(episode.petId, petId));
+	return db.update(episode).set(fields).where(mine).run().changes > 0;
+}
+
 export function removeEpisode(db: Db, petId: string, id: string) {
 	db.delete(episode)
 		.where(and(eq(episode.id, id), eq(episode.petId, petId)))
 		.run();
+}
+
+/**
+ * Notes that someone has recorded something in a day. The defaults that start on then count too:
+ * when the day ends, or at once if it is over. A day that nobody touches stays "not recorded".
+ */
+export function touch(db: Db, petId: string, date: LocalDate, today: LocalDate) {
+	const row = db.select().from(day).where(oneDay(petId, date)).get();
+	if (row?.confirmedAt) return;
+	if (date < today) confirmDay(db, petId, date);
+	else if (!row?.touchedAt) setDay(db, petId, date, { touchedAt: new Date() });
+}
+
+/** Completes the days that are over. */
+export function closeDays(db: Db, today: LocalDate) {
+	const open = db
+		.select({ petId: day.petId, date: day.date })
+		.from(day)
+		.where(and(isNotNull(day.touchedAt), isNull(day.confirmedAt), lt(day.date, today)))
+		.all();
+	for (const { petId, date } of open) confirmDay(db, petId, date);
 }
 
 /** Saves every suggestion as it is shown. Later changes to the defaults no longer affect this day. */

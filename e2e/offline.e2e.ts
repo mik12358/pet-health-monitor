@@ -40,7 +40,6 @@ test('records a whole day in flight mode and sends it once', async ({ page, cont
 	await page.getByRole('button', { name: 'Salva' }).click();
 	await page.getByRole('button', { name: 'Aggiungi un episodio' }).click();
 	await page.getByRole('button', { name: 'Salva' }).click();
-	await page.getByRole('button', { name: 'Conferma giornata' }).click();
 
 	const isComplete = async () => {
 		await expect(pee.getByRole('status')).toHaveText('3');
@@ -49,14 +48,13 @@ test('records a whole day in flight mode and sends it once', async ({ page, cont
 		).toHaveAttribute('aria-pressed', 'false');
 		await expect(page.getByLabel('Peso')).toHaveValue('4,30');
 		await expect(page.getByText('Salmone', { exact: true })).toHaveCount(1);
-		await expect(page.getByRole('button', { name: /^Rimuovi: / })).toHaveCount(1);
-		await expect(page.getByText('Giornata confermata')).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Modifica: / })).toHaveCount(1);
 	};
 	await isComplete();
 	// Closing the app loses nothing.
 	await page.reload();
 	await isComplete();
-	await expect(page.getByText('Modifiche da inviare: 8.')).toBeVisible();
+	await expect(page.getByText('Modifiche da inviare: 7.')).toBeVisible();
 
 	// The answer to the first record gets lost, so it is sent twice.
 	let lost = false;
@@ -67,7 +65,7 @@ test('records a whole day in flight mode and sends it once', async ({ page, cont
 		await route.abort();
 	});
 	await context.setOffline(false);
-	await expect(page.getByText('Modifiche da inviare: 8.')).toBeVisible();
+	await expect(page.getByText('Modifiche da inviare: 7.')).toBeVisible();
 	await expect.poll(() => lost).toBe(true);
 	await page.goto(address); // from the copy to the real page
 	await expect(page).toHaveURL(address.replace('/offline', '/'));

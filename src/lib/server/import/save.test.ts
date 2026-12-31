@@ -19,7 +19,7 @@ const imported = (date: string, more: Partial<ImportedDay> = {}): ImportedDay =>
 	weight: null,
 	notes: ['from file'],
 	meals: [{ food: 'Tuna', grams: 50 }],
-	episodes: [{ type: 'vomit', notes: null }],
+	episodes: [{ type: 'vomit', time: null, notes: null }],
 	...more
 });
 

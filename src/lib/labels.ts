@@ -46,6 +46,14 @@ export function labelOf(labels: Record<string, () => string>, value: string | nu
 	return value ? (labels[value]?.() ?? value) : '';
 }
 
+/** The known type that has this name in the current language, or the name itself. */
+export function episodeTypeOf(name: string): string {
+	const known = Object.entries(episodeLabels).find(
+		([, label]) => label().toLowerCase() === name.toLowerCase()
+	);
+	return known?.[0] ?? name;
+}
+
 export function ageLabel(birth: LocalDate, today: LocalDate): string {
 	const { years, months } = age(birth, today);
 	if (years === 1) return m.age_year();

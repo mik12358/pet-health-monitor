@@ -2,9 +2,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { addDays } from '#lib/domain/dates.js';
 import { applyRecord, type RecordAction } from '#lib/domain/records.js';
 import { connect, type Db } from '../db/connect.js';
-import { getDay } from './days.js';
+import { closeDays, getDay, setWeight } from './days.js';
 import { addMeal, addNote, editMeal } from './defaults.js';
 import { savePet } from './pets.js';
 import { save } from './records.js';
@@ -81,6 +82,13 @@ it('shows offline exactly what the server will save, for every action', () => {
 		record('note', { id: note, on: 'false' }),
 		record('freeNote', { text: ' Slept a lot ' }),
 		vomit,
+		record('editEpisode', {
+			id: vomit.id,
+			type: 'Starnuti',
+			time: '07:20',
+			severity: '',
+			notes: 'x'
+		}),
 		record('confirm'),
 		record('removeEpisode', { id: vomit.id }),
 		record('removeMeal', { mealId: snack.id }),
@@ -89,7 +97,7 @@ it('shows offline exactly what the server will save, for every action', () => {
 	let offline = getDay(db, petId, TODAY);
 	for (const one of records) {
 		offline = applyRecord(offline, one);
-		expect(save(db, petId, one)).toBeNull();
+		expect(save(db, petId, one, TODAY)).toBeNull();
 		expect(getDay(db, petId, TODAY), one.action).toEqual({
 			...offline,
 			// The id of a saved row is the only thing that a phone can't know.
@@ -105,7 +113,7 @@ it('saves a record once, however many times it comes', () => {
 	const tap = record('count', { counter: 'pee', tap: 'add' });
 	const tuna = record('extraMeal', { food: 'Tuna', kind: 'wet', grams: '20', moment: '' });
 	const vomit = record('episode', { type: 'vomit', time: '', severity: '', notes: '' });
-	for (const one of [tap, tuna, vomit, tap, vomit, tuna, tap]) save(db, petId, one);
+	for (const one of [tap, tuna, vomit, tap, vomit, tuna, tap]) save(db, petId, one, TODAY);
 	const day = getDay(db, petId, TODAY);
 	expect(day.pee).toBe(1);
 	expect(day.meals).toHaveLength(1);
@@ -113,7 +121,9 @@ it('saves a record once, however many times it comes', () => {
 });
 
 it('refuses a wrong value and saves nothing', () => {
-	expect(save(db, petId, record('weight', { weight: '420' }))).toMatchObject({ field: 'weight' });
+	expect(save(db, petId, record('weight', { weight: '420' }), TODAY)).toMatchObject({
+		field: 'weight'
+	});
 	expect(getDay(db, petId, TODAY).weight).toBeNull();
 });
 
@@ -121,18 +131,59 @@ it('says when an item is no longer there, instead of losing the change', () => {
 	const fields = { food: 'Wet', kind: 'wet' as const, grams: 85, moment: null };
 	const old = addMeal(db, petId, { ...fields, startsOn: true }).id;
 	editMeal(db, petId, old, { ...fields, grams: 90 }, TODAY);
-	expect(save(db, petId, record('meal', { id: old, on: 'false' }))).not.toBeNull();
-	expect(save(db, petId, record('note', { id: 'gone', on: 'true' }))).not.toBeNull();
-	expect(save(db, petId, record('dose', { id: 'gone', slot: '08:00', on: 'true' }))).not.toBeNull();
+	expect(save(db, petId, record('meal', { id: old, on: 'false' }), TODAY)).not.toBeNull();
+	expect(save(db, petId, record('note', { id: 'gone', on: 'true' }), TODAY)).not.toBeNull();
+	expect(
+		save(db, petId, record('dose', { id: 'gone', slot: '08:00', on: 'true' }), TODAY)
+	).not.toBeNull();
 	const amounts = { mealId: 'gone', defaultMealId: '', offered: '10', eaten: '' };
-	expect(save(db, petId, record('amounts', amounts))).not.toBeNull();
+	expect(save(db, petId, record('amounts', amounts), TODAY)).not.toBeNull();
 });
 
 it('accepts a time for a meal, and the times of day that an older page still sends', () => {
 	const tuna = (moment: string) =>
-		save(db, petId, record('extraMeal', { food: 'Tuna', kind: 'wet', grams: '20', moment }));
+		save(db, petId, record('extraMeal', { food: 'Tuna', kind: 'wet', grams: '20', moment }), TODAY);
 	expect(tuna('07:45')).toBeNull();
 	expect(tuna('evening')).toBeNull();
 	expect(tuna('25:00')).not.toBeNull();
 	expect(getDay(db, petId, TODAY).meals.map((m) => m.moment)).toEqual(['07:45', 'evening']);
+});
+
+it('counts the defaults of a day once it is over, only if something was recorded in it', () => {
+	const wet = { food: 'Wet', kind: 'wet' as const, grams: 85, moment: '08:00' };
+	addMeal(db, petId, { ...wet, startsOn: true });
+	const refused = addMeal(db, petId, { ...wet, food: 'Dry', startsOn: true }).id;
+	addMeal(db, petId, { ...wet, food: 'Snack', startsOn: false });
+	const states = (date: string) => getDay(db, petId, date).meals.map((one) => one.state);
+	const tomorrow = addDays(TODAY, 1);
+
+	save(db, petId, record('meal', { id: refused, on: 'false' }), TODAY);
+	expect(states(TODAY)).toEqual(['off', 'off', 'suggested']);
+	closeDays(db, TODAY); // today is not over
+	expect(states(TODAY)).toEqual(['off', 'off', 'suggested']);
+
+	closeDays(db, tomorrow);
+	expect(states(TODAY)).toEqual(['off', 'off', 'recorded']);
+	expect(getDay(db, petId, TODAY).confirmed).toBe(true);
+	expect(states(tomorrow)).toContain('suggested');
+
+	// A day that is over already is completed by its first change. The others stay empty.
+	const before = addDays(TODAY, -1);
+	const tap = { ...record('count', { counter: 'pee', tap: 'add' }), date: before };
+	save(db, petId, tap, TODAY);
+	expect(getDay(db, petId, before)).toMatchObject({ pee: 1, confirmed: true });
+	expect(states(before)).toEqual(['recorded', 'off', 'recorded']);
+	closeDays(db, addDays(TODAY, 30));
+	expect(getDay(db, petId, tomorrow).confirmed).toBe(false);
+});
+
+it('leaves a day alone that an older version left to confirm', () => {
+	const wet = { food: 'Wet', kind: 'wet' as const, grams: 85, moment: null };
+	addMeal(db, petId, { ...wet, startsOn: true });
+	setWeight(db, petId, TODAY, 4200); // as before, without a trace of the change
+	closeDays(db, addDays(TODAY, 5));
+	expect(getDay(db, petId, TODAY)).toMatchObject({
+		confirmed: false,
+		meals: [{ state: 'suggested' }]
+	});
 });

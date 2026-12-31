@@ -5,12 +5,23 @@ import {
 	mealFields,
 	optionalGrams,
 	optionalText,
-	optionalWeight
+	optionalWeight,
+	requiredText
 } from '../fields.js';
 import type { Day } from '../server/services/days.js';
-import { applyCount, byTime, episodeTypes, severities } from './options.js';
+import { applyCount, byTime, severities, TIME } from './options.js';
 
 const id = z.string().min(1).max(64);
+
+const episodeFields = {
+	type: requiredText(60), // a known type, or the words of a person
+	time: z
+		.string()
+		.refine((value) => !value || TIME.test(value))
+		.transform((value) => value || null),
+	severity: z.enum(['', ...severities]).transform((value) => value || null),
+	notes: optionalText(1000)
+};
 
 /** Everything that can be recorded in a day, with the fields it needs. */
 export const recordFields = {
@@ -28,16 +39,10 @@ export const recordFields = {
 	weight: z.object({ weight: optionalWeight }),
 	note: z.object({ id, on: checkbox }),
 	freeNote: z.object({ text: optionalText(5000) }),
-	episode: z.object({
-		type: z.enum(episodeTypes),
-		time: z
-			.string()
-			.regex(/^([01]\d|2[0-3]):[0-5]\d$|^$/)
-			.transform((value) => value || null),
-		severity: z.enum(['', ...severities]).transform((value) => value || null),
-		notes: optionalText(1000)
-	}),
+	episode: z.object(episodeFields),
+	editEpisode: z.object({ id, ...episodeFields }),
 	removeEpisode: z.object({ id }),
+	/** Sent by versions before 0.7, which had a button for it. */
 	confirm: z.object({})
 };
 export type RecordAction = keyof typeof recordFields;
@@ -116,6 +121,9 @@ export function applyRecord(day: Day, record: DayRecord): Day {
 		}),
 		freeNote: ({ text }) => ({ freeNote: text ?? '' }),
 		episode: (f) => ({ episodes: [...day.episodes, { id: record.id, ...f }] }),
+		editEpisode: (f) => ({
+			episodes: day.episodes.map((one) => (one.id === f.id ? f : one))
+		}),
 		removeEpisode: (f) => ({ episodes: day.episodes.filter(({ id }) => id !== f.id) }),
 		confirm: () => ({
 			confirmed: true,

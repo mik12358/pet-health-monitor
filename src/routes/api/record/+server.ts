@@ -23,6 +23,6 @@ export const POST: RequestHandler = async ({ request }) => {
 	// A phone with a fast clock starts the day early. It keeps the record and sends it again.
 	if (data.date > today()) return new Response(null, { status: 425 });
 	const { db, pet } = requirePet();
-	const problem = save(db, pet.id, data);
+	const problem = save(db, pet.id, data, today());
 	return json({ ...problem, day: getDay(db, pet.id, data.date) }, { status: problem ? 400 : 200 });
 };

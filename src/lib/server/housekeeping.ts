@@ -1,6 +1,7 @@
 import { APP_TIMEZONE, DATA_DIR } from '$app/env/private';
 import { createBackup, isBackupDue } from './backups.js';
 import { openDatabase } from './db/index.js';
+import { closeDays } from './services/days.js';
 import { currentPet } from './services/pets.js';
 import { today } from './today.js';
 
@@ -26,7 +27,17 @@ function backupIfDue() {
 	}
 }
 
-export function startNightlyBackups() {
-	backupIfDue();
-	setInterval(backupIfDue, EVERY).unref();
+function keepUp() {
+	try {
+		closeDays(openDatabase().db, today());
+	} catch (error) {
+		console.error('Completing the past days failed, it will be tried again:', error);
+	}
+	backupIfDue(); // after, so that the copy has them
+}
+
+/** Completes the days that are over and makes the nightly backup. */
+export function startHousekeeping() {
+	keepUp();
+	setInterval(keepUp, EVERY).unref();
 }

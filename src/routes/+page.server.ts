@@ -34,7 +34,12 @@ export const actions: Actions = Object.fromEntries(
 				>;
 				if (!pastOrToday.safeParse(date).success) return fail(400);
 				const { db, pet } = requirePet();
-				const problem = save(db, pet.id, { id: crypto.randomUUID(), date, action, fields });
+				const problem = save(
+					db,
+					pet.id,
+					{ id: crypto.randomUUID(), date, action, fields },
+					today()
+				);
 				if (problem) return fail(400, problem);
 			}
 		])

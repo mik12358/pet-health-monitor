@@ -1,8 +1,8 @@
-import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
 import { byTime } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
-import { dayNote, defaultMeal, defaultNote, food, meal } from '../db/schema.js';
+import { dayNote, defaultEpisode, defaultMeal, defaultNote, food, meal } from '../db/schema.js';
 
 // A new default applies to past days too, so that they can be filled in with it.
 // An edited one starts today, and the old version keeps the days before.
@@ -190,5 +190,27 @@ export function removeDefault(
 	db.update(table)
 		.set({ validTo: addDays(today, -1) })
 		.where(and(eq(table.id, id), eq(table.petId, petId)))
+		.run();
+}
+
+export function listEpisodes(db: Db, petId: string) {
+	return db
+		.select({ id: defaultEpisode.id, type: defaultEpisode.type })
+		.from(defaultEpisode)
+		.where(eq(defaultEpisode.petId, petId))
+		.orderBy(sql`rowid`)
+		.all();
+}
+
+export function addEpisodeType(db: Db, petId: string, type: string) {
+	const isKnown = listEpisodes(db, petId).some(
+		(one) => one.type.toLowerCase() === type.toLowerCase()
+	);
+	if (!isKnown) db.insert(defaultEpisode).values({ petId, type }).run();
+}
+
+export function removeEpisodeType(db: Db, petId: string, id: string) {
+	db.delete(defaultEpisode)
+		.where(and(eq(defaultEpisode.id, id), eq(defaultEpisode.petId, petId)))
 		.run();
 }

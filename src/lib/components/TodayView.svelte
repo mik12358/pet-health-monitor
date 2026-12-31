@@ -84,6 +84,12 @@
 	}
 	beforeNavigate(() => settle());
 
+	function addEpisode(type: string) {
+		settle();
+		const fields = { type, time: now(), severity: '', notes: '' };
+		problem = outbox.add({ date: day.date, action: 'episode', fields });
+	}
+
 	/** Closes the open form and puts the focus back on the button that opened it. */
 	function close() {
 		const opener = `edit-${editing}`;
@@ -113,6 +119,13 @@
 		]
 			.filter(Boolean)
 			.join(', ');
+
+	/** Types in the words of a person, from the defaults, an import or this day. */
+	const otherTypes = $derived(
+		[...new Set([...(day.quickEpisodes ?? []), ...day.episodes].map(({ type }) => type))].filter(
+			(type) => !Object.hasOwn(episodeLabels, type)
+		)
+	);
 
 	const isOn = (state: string) => state === 'recorded' || state === 'suggested';
 
@@ -320,28 +333,44 @@
 						event.currentTarget.form?.requestSubmit();
 					}}></textarea>
 			</form>
+			{#if day.quickEpisodes?.length}
+				<div class="flex flex-wrap gap-2" role="group" aria-label={m.episode_quick()}>
+					{#each day.quickEpisodes as item (item.id)}
+						{const name = $derived(labelOf(episodeLabels, item.type))}
+						{const times = $derived(day.episodes.filter((one) => one.type === item.type).length)}
+						<button
+							class={['chip gap-2', times && 'border-accent bg-accent text-on-accent']}
+							aria-label={m.episode_quick_add({ name: times > 1 ? `${name} × ${times}` : name })}
+							onclick={() => addEpisode(item.type)}
+						>
+							<Icon name="plus" class="size-4" />{times > 1 ? `${name} × ${times}` : name}
+						</button>
+					{/each}
+				</div>
+			{/if}
 			{#if day.episodes.length}
 				<ul>
 					{#each day.episodes as item (item.id)}
-						<li class="flex min-h-14 items-center gap-3 border-b border-line py-2">
-							<div class="flex-1">
-								<p class="font-semibold">{labelOf(episodeLabels, item.type)}</p>
-								<p class="text-sm text-muted">
-									{[item.time, labelOf(severityLabels, item.severity), item.notes]
-										.filter(Boolean)
-										.join(', ')}
-								</p>
-							</div>
-							<form onsubmit={submit} method="POST" action="?/removeEpisode">
-								{@render dateField()}
-								<input type="hidden" name="id" value={item.id} />
-								<button
-									class="button-quiet"
-									aria-label="{m.remove()}: {labelOf(episodeLabels, item.type)} {item.time ?? ''}"
-								>
-									{m.remove()}
-								</button>
-							</form>
+						{const name = $derived(labelOf(episodeLabels, item.type))}
+						{const detail = $derived(
+							[item.time, labelOf(severityLabels, item.severity), item.notes]
+								.filter(Boolean)
+								.join(', ')
+						)}
+						<li class="border-b border-line">
+							<button
+								class="min-h-14 w-full cursor-pointer py-2 text-left"
+								id="edit-{item.id}"
+								aria-label="{m.edit()}: {name} {detail || m.episode_details()}"
+								aria-expanded={editing === item.id}
+								onclick={() => (editing = editing === item.id ? undefined : item.id)}
+							>
+								<span class="block font-semibold">{name}</span>
+								<span class="block text-sm text-muted">
+									{detail || m.episode_details()}
+								</span>
+							</button>
+							{#if editing === item.id}{@render episodeForm(item)}{/if}
 						</li>
 					{/each}
 				</ul>
@@ -359,20 +388,10 @@
 			{/if}
 		</section>
 
-		<form onsubmit={submit} method="POST" action="?/confirm">
-			{@render dateField()}
-			{#if day.confirmed}
-				<p role="status" class="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3">
-					<span class="text-accent"><Icon name="check" /></span>
-					<span><strong class="block">{m.day_confirmed()}</strong>{m.confirm_done()}</span>
-				</p>
-			{:else}
-				<button class="button w-full"><Icon name="check" />{m.confirm_day()}</button>
-				<p class="mt-2 text-center text-sm text-muted">
-					{pending ? m.confirm_pending({ count: pending }) : m.confirm_none()}
-				</p>
-			{/if}
-		</form>
+		<p class="rounded-2xl bg-soft px-4 py-3 text-sm">
+			<strong class="block">{m.autosave()}</strong>
+			{#if pending}{isToday ? m.autosave_today() : m.autosave_past()}{/if}
+		</p>
 	</div>
 </div>
 
@@ -464,36 +483,52 @@
 	</form>
 {/snippet}
 
-{#snippet episodeForm()}
+{#snippet episodeForm(item?: Day['episodes'][number])}
 	<form
 		onsubmit={submit}
 		method="POST"
-		action="?/episode"
+		action={item ? '?/editEpisode' : '?/episode'}
 		{@attach focusFirst}
 		class="flex flex-col gap-3 rounded-2xl bg-soft p-4"
 		data-closes
 	>
 		{@render dateField()}
-		<select class="field" name="type" aria-label={m.episode_what()}>
+		{#if item}<input type="hidden" name="id" value={item.id} />{/if}
+		<select class="field" name="type" aria-label={m.episode_what()} value={item?.type ?? 'vomit'}>
 			<Options labels={episodeLabels} />
+			{#each otherTypes as type (type)}<option value={type}>{type}</option>{/each}
 		</select>
 		<div class="grid grid-cols-2 gap-3">
 			<label class="label">
 				{m.time()}
-				<input class="field" type="time" name="time" value={now()} />
+				<input class="field" type="time" name="time" value={item ? (item.time ?? '') : now()} />
 			</label>
 			<label class="label">
 				{m.severity()}
-				<select class="field" name="severity">
+				<select class="field" name="severity" value={item?.severity ?? ''}>
 					<Options labels={severityLabels} none={m.not_set()} />
 				</select>
 			</label>
 		</div>
 		<label class="label">
 			{m.notes()}
-			<input class="field" name="notes" maxlength="1000" placeholder={m.optional()} />
+			<input
+				class="field"
+				name="notes"
+				maxlength="1000"
+				placeholder={m.optional()}
+				value={item?.notes ?? ''}
+			/>
 		</label>
 		<FormMessage message={problem?.message} />
-		{@render formButtons()}
+		<div class="flex gap-2">
+			<button class="button">{m.save()}</button>
+			<button type="button" class="button-quiet" onclick={close}>{m.cancel()}</button>
+			{#if item}
+				<button class="button-quiet ml-auto" formaction="?/removeEpisode" formnovalidate>
+					{m.remove()}
+				</button>
+			{/if}
+		</div>
 	</form>
 {/snippet}

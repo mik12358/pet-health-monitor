@@ -16,10 +16,11 @@ export const guide: Record<Locale, Section[]> = {
 		{
 			title: 'Ogni giorno, in Oggi',
 			points: [
-				"Un cerchio tratteggiato è una proposta: conta solo dopo che l'hai toccata o hai confermato la giornata.",
+				'Ogni modifica si salva da sola. Un cerchio tratteggiato è una voce predefinita accesa: se non la cambi, a fine giornata risulta data.',
 				'Tocca il nome di un pasto per scrivere quanto è stato dato e quanto è stato mangiato.',
 				'Per pipì e cacche usa più e meno. Il trattino significa non registrato. Se non ce ne sono state, scegli Segna nessuna.',
-				'Conferma giornata salva tutte le proposte accese. Puoi correggere il giorno anche dopo.',
+				'Se in un giorno non registri nulla, resta non registrato, anche per le voci predefinite. Puoi correggere un giorno anche dopo.',
+				"Gli episodi scelti in Predefiniti si registrano con un tocco. Tocca l'episodio nell'elenco per aggiungere intensità e note, o per toglierlo.",
 				'Con le frecce in alto passi ai giorni precedenti.'
 			]
 		},
@@ -34,7 +35,7 @@ export const guide: Record<Locale, Section[]> = {
 		{
 			title: 'Storico e grafici',
 			points: [
-				'Nello Storico un bordo tratteggiato indica un giorno da confermare. Tocca un giorno per aprirlo.',
+				'Nello Storico un bordo tratteggiato indica un giorno in corso o incompleto. Tocca un giorno per aprirlo.',
 				'Nei Grafici le fasce grigie sono giorni non registrati, che non contano mai come zero.',
 				'Se un cibo importato risulta Altro, aggiungilo una volta scegliendo il tipo giusto: vale anche per i giorni passati.',
 				"L'app mostra i dati e non fa diagnosi. Per ogni dubbio chiedi al veterinario."
@@ -70,10 +71,11 @@ export const guide: Record<Locale, Section[]> = {
 		{
 			title: 'Every day, in Today',
 			points: [
-				'A dashed circle is a suggestion: it counts only after you tap it or confirm the day.',
+				'Every change is saved by itself. A dashed circle is a default that is on: if you leave it, it counts as given when the day ends.',
 				'Tap the name of a meal to write how much was given and how much was eaten.',
 				'For pee and poop use plus and minus. A dash means not recorded. If there were none, choose Mark none.',
-				'Confirm day saves every suggestion that is on. You can still correct the day later.',
+				'A day on which you record nothing stays not recorded, defaults included. You can still correct a day later.',
+				'The episodes chosen in Defaults are recorded with one tap. Tap an episode in the list to add its severity and notes, or to remove it.',
 				'The arrows at the top lead to earlier days.'
 			]
 		},
@@ -88,7 +90,7 @@ export const guide: Record<Locale, Section[]> = {
 		{
 			title: 'History and charts',
 			points: [
-				'In History a dashed border marks a day that is still to confirm. Tap a day to open it.',
+				'In History a dashed border marks a day in progress or incomplete. Tap a day to open it.',
 				'In Charts the grey bands are days that were not recorded. They never count as zero.',
 				'If an imported food is shown as Other, add it once with the right type: it applies to past days too.',
 				'The app shows data and makes no diagnosis. For any doubt ask your vet.'

@@ -40,5 +40,14 @@ test('creates the first user, the cat and the defaults', async ({ page, context,
 	await page.getByRole('button', { name: 'Salva' }).click();
 	await expect(page.getByRole('switch', { name: 'Fontanella pulita' })).toBeChecked();
 
+	await page.getByRole('button', { name: 'Aggiungi: episodi' }).click();
+	await page.getByLabel("Nome dell'episodio").fill('vomito');
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByRole('button', { name: 'Rimuovi: Vomito' })).toBeVisible();
+	await page.getByRole('button', { name: 'Aggiungi: episodi' }).click();
+	await page.getByLabel("Nome dell'episodio").fill('Starnuti');
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByRole('button', { name: 'Rimuovi: Starnuti' })).toBeVisible();
+
 	await context.storageState({ path: 'test-results/user.json' });
 });

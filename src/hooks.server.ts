@@ -4,12 +4,12 @@ import { resolve as path } from '$app/paths';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { getUser, hasUsers } from '#lib/server/auth.js';
-import { startNightlyBackups } from '#lib/server/nightly-backup.js';
+import { startHousekeeping } from '#lib/server/housekeeping.js';
 import { openDatabase } from '#lib/server/db/index.js';
 
 export const init: ServerInit = () => {
 	openDatabase();
-	startNightlyBackups();
+	startHousekeeping();
 };
 
 const language: Handle = ({ event, resolve }) =>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { checkbox, mealFields, requiredText } from '#lib/fields.js';
+import { episodeTypeOf } from '#lib/labels.js';
 import { readForm } from '#lib/server/forms.js';
 import * as defaults from '#lib/server/services/defaults.js';
 import { requirePet } from '#lib/server/services/pets.js';
@@ -11,12 +12,14 @@ export const load: PageServerLoad = () => {
 	return {
 		meals: defaults.mealsOn(db, pet.id, today()),
 		notes: defaults.notesOn(db, pet.id, today()),
+		episodes: defaults.listEpisodes(db, pet.id),
 		foods: defaults.listFoods(db)
 	};
 };
 
 const meal = z.object({ id: z.string().optional(), ...mealFields });
 const note = z.object({ id: z.string().optional(), text: requiredText(200) });
+const episode = z.object({ type: requiredText(60) });
 const item = z.object({ id: z.string(), type: z.enum(['meal', 'note']), startsOn: checkbox });
 
 export const actions: Actions = {
@@ -34,6 +37,18 @@ export const actions: Actions = {
 		const { db, pet } = requirePet();
 		if (data.id) defaults.editNote(db, pet.id, data.id, data.text, today());
 		else defaults.addNote(db, pet.id, data.text, true);
+	},
+	episode: async ({ request }) => {
+		const { data, problem } = readForm(episode, await request.formData());
+		if (problem) return problem;
+		const { db, pet } = requirePet();
+		defaults.addEpisodeType(db, pet.id, episodeTypeOf(data.type));
+	},
+	removeEpisode: async ({ request }) => {
+		const { data, problem } = readForm(z.object({ id: z.string() }), await request.formData());
+		if (problem) return problem;
+		const { db, pet } = requirePet();
+		defaults.removeEpisodeType(db, pet.id, data.id);
 	},
 	startsOn: async ({ request }) => {
 		const { data, problem } = readForm(item, await request.formData());

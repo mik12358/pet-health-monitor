@@ -14,7 +14,7 @@ test('records a whole day and keeps it', async ({ page }) => {
 	await page.goto('/');
 	await expect(pressed(page, 'Umido pollo, 08:00')).toHaveAttribute('aria-pressed', 'true');
 	await expect(pressed(page, 'Snack dentale, 16:00')).toHaveAttribute('aria-pressed', 'false');
-	await expect(page.getByText('Voci da confermare: 3')).toBeVisible();
+	await expect(page.getByText('Se oggi registri almeno una cosa')).toBeVisible();
 
 	await pressed(page, 'Crocchette, 19:30').click();
 	await expect(pressed(page, 'Crocchette, 19:30')).toHaveAttribute('aria-pressed', 'false');
@@ -46,10 +46,17 @@ test('records a whole day and keeps it', async ({ page }) => {
 	await expect(page.getByText('07:15, Lieve')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Aggiungi un episodio' })).toBeFocused();
 
-	await page.getByRole('button', { name: 'Conferma giornata' }).click();
-	await expect(page.getByText('Giornata confermata')).toBeVisible();
+	// One tap records a default episode, and its details can follow.
+	await page.getByRole('button', { name: 'Registra: Starnuti' }).click();
+	await page.getByRole('button', { name: /^Modifica: Starnuti \d\d:\d\d$/ }).click();
+	await page.getByLabel('Intensità').selectOption('Lieve');
+	await page.getByPlaceholder('Facoltativo').last().fill('tre di fila');
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByText(/^\d\d:\d\d, Lieve, tre di fila$/)).toBeVisible();
+	await expect(page.getByText('Modifiche da inviare')).toHaveCount(0);
 
 	await page.reload();
+	await expect(page.getByText(/^\d\d:\d\d, Lieve, tre di fila$/)).toBeVisible();
 	await expect(pressed(page, 'Umido pollo, 08:00')).toHaveAttribute('aria-pressed', 'true');
 	await expect(pressed(page, 'Crocchette, 19:30')).toHaveAttribute('aria-pressed', 'false');
 	await expect(pressed(page, 'Fontanella pulita')).toHaveAttribute('aria-pressed', 'true');
@@ -57,7 +64,6 @@ test('records a whole day and keeps it', async ({ page }) => {
 	await expect(counter(page, 'Cacche').getByRole('status')).toHaveText('0');
 	await expect(page.getByLabel('Peso')).toHaveValue('4,20');
 	await expect(page.getByLabel('Scrivi una nota')).toHaveValue('Ha dormito molto');
-	await expect(page.getByText('Giornata confermata')).toBeVisible();
 });
 
 test('fills in an earlier day and never a future one', async ({ page }) => {
@@ -72,6 +78,9 @@ test('fills in an earlier day and never a future one', async ({ page }) => {
 	await page.getByLabel('Grammi').fill('20');
 	await page.getByRole('button', { name: 'Salva' }).click();
 	await expect(page.getByText('Tonno', { exact: true })).toBeVisible();
+	// That day is over, so the first change completes it with its defaults.
+	await expect(page.getByText('Tutto si salva da solo.')).toBeVisible();
+	await expect(page.getByText('Appena registri qualcosa')).toHaveCount(0);
 
 	await page.getByRole('link', { name: 'Giorno successivo' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oggi');

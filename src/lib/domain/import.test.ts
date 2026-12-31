@@ -161,8 +161,28 @@ describe('days', () => {
 					{ food: 'Umido', grams: 80 },
 					{ food: 'Secco', grams: 20 }
 				],
-				episodes: [{ type: 'vomit', notes: 'schiuma' }]
+				episodes: [{ type: 'vomit', time: null, notes: 'schiuma' }]
 			}
+		]);
+	});
+	it('read the time of an episode when it comes first', () => {
+		const episodes = (cell: string | number) =>
+			read(table(['Data', 'Vomito'], ['13/01/2027', cell])).days[0].episodes.map((one) => [
+				one.time,
+				one.notes
+			]);
+		expect(episodes('ore 05:00 - pelo')).toEqual([['05:00', 'pelo']]);
+		expect(episodes('ore 5')).toEqual([['05:00', null]]);
+		expect(episodes('Ore 1.30, cibo; 7:15')).toEqual([
+			['01:30', 'cibo'],
+			['07:15', null]
+		]);
+		expect(episodes('ore 5; schiuma; pelo')).toEqual([['05:00', 'schiuma; pelo']]);
+		expect(episodes('ore 45 dopo')).toEqual([[null, 'ore 45 dopo']]);
+		expect(episodes('2 volte: pelo')).toEqual([[null, '2 volte: pelo']]);
+		expect(episodes(2)).toEqual([
+			[null, null],
+			[null, null]
 		]);
 	});
 	it('never lose grams that have no food', () => {

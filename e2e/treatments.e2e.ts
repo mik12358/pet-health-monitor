@@ -20,17 +20,18 @@ test('follows a treatment from the plan to the doses of a day', async ({ page })
 	await expect(page.getByText('0,5 ml · 08:00, 20:00')).toBeVisible();
 	await expect(page.getByText('Prese 0, saltate 0, non registrate 6')).toBeVisible();
 
-	// The day before starts with both doses selected. One is skipped, then the day is confirmed.
+	// Two days before, nothing was recorded. The day starts with both doses selected. One is skipped, and the other then counts as given.
 	await page.goto('/');
-	await page.getByRole('link', { name: 'Giorno precedente' }).click();
+	for (const heading of ['Ieri', /^\S+ \d/]) {
+		await page.getByRole('link', { name: 'Giorno precedente' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+	}
 	const morning = page.getByRole('button', { name: 'Antibiotico, 08:00' });
 	const evening = page.getByRole('button', { name: 'Antibiotico, 20:00' });
 	await expect(morning).toHaveAttribute('aria-pressed', 'true');
 	await evening.click();
 	await expect(page.getByText('20:00, 0,5 ml, saltata')).toBeVisible();
-	await expect(page.getByText('Giorno 3 di 10, mancano 7 giorni').first()).toBeVisible();
-	await page.getByRole('button', { name: 'Conferma giornata' }).click();
-	await expect(page.getByText('Giornata confermata')).toBeVisible();
+	await expect(page.getByText('Giorno 2 di 10, mancano 8 giorni').first()).toBeVisible();
 
 	await page.goto('/treatments');
 	await expect(page.getByText('Prese 1, saltate 1, non registrate 4')).toBeVisible();

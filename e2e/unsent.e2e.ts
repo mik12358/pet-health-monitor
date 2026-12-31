@@ -35,9 +35,10 @@ test('one record that the server cannot save does not hold the others', async ({
 	await page.getByRole('button', { name: 'Riprova' }).click();
 	await expect.poll(() => waiting(page)).toBe(0);
 	await page
-		.getByRole('button', { name: /^Rimuovi: / })
+		.getByRole('button', { name: /^Modifica: / })
 		.last()
 		.click();
+	await page.getByRole('button', { name: 'Rimuovi' }).click();
 });
 
 test('text that was just typed is saved, without closing the keyboard', async ({ page }) => {

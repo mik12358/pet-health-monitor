@@ -73,6 +73,9 @@ export const day = sqliteTable(
 		poopCount: integer('poop_count'),
 		weightGrams: integer('weight_grams'),
 		notes: text('notes'),
+		// Set with the first change to a day. When the day is over, its defaults are then saved too.
+		touchedAt: integer('touched_at', { mode: 'timestamp_ms' }),
+		// Set once the day is complete: its defaults are saved, and no longer proposed.
 		confirmedAt: integer('confirmed_at', { mode: 'timestamp_ms' }),
 		importBatchId: text('import_batch_id').references(() => importBatch.id, {
 			onDelete: 'set null'
@@ -119,6 +122,13 @@ export const defaultNote = sqliteTable('default_note', {
 	startsOn: startsOn(),
 	validFrom: text('valid_from').notNull(),
 	validTo: text('valid_to')
+});
+
+/** Episodes offered in "Today" with one tap. Recorded ones copy the type, so these can go away. */
+export const defaultEpisode = sqliteTable('default_episode', {
+	id: id(),
+	petId: petRef(),
+	type: text('type').notNull() // a known type, or the words of a person
 });
 
 export const meal = sqliteTable(

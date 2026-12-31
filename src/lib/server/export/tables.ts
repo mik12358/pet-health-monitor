@@ -71,6 +71,7 @@ export function toJson(db: Db, pet: Pet, version: string): string {
 			| typeof schema.condition
 			| typeof schema.defaultMeal
 			| typeof schema.defaultNote
+			| typeof schema.defaultEpisode
 			| typeof schema.treatment
 	>(
 		table: T
@@ -93,6 +94,7 @@ export function toJson(db: Db, pet: Pet, version: string): string {
 		medications: db.select().from(schema.medication).all(),
 		defaultMeals: of(schema.defaultMeal),
 		defaultNotes: of(schema.defaultNote),
+		defaultEpisodes: of(schema.defaultEpisode),
 		treatments,
 		treatmentSchedules: db
 			.select()

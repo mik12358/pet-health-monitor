@@ -82,7 +82,7 @@ it('writes a record that explains itself, gaps included', () => {
 
 		Periodo: 2027-01-10 / 2027-01-13. Date AAAA-MM-GG, pesi in kg, cibo in grammi.
 		"n.r." = non registrato: il dato manca ed è diverso da 0.
-		"Giornata incompleta" = quel giorno non è stato confermato, quindi possono mancare dei dati.
+		"Giornata incompleta" = giorno ancora in corso o compilato solo in parte, quindi possono mancare dei dati.
 		Dati inseriti a mano dalla famiglia. Non sono una diagnosi.
 
 		## Profilo e malattie
@@ -103,7 +103,7 @@ it('writes a record that explains itself, gaps included', () => {
 
 		## Riepilogo
 
-		- Giorni con dati: 2 su 4, di cui confermati 1
+		- Giorni con dati: 2 su 4, di cui completi 1
 		- Pipì: media 3 al giorno, minimo 3, massimo 3 (giorni registrati: 1)
 		- Cacche: media 0 al giorno, minimo 0, massimo 0 (giorni registrati: 1)
 		- Peso: da 4,20 kg (2027-01-10) a 4,20 kg (2027-01-10), misure: 1

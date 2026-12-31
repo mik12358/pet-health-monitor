@@ -1,5 +1,5 @@
 import { isLocalDate, type LocalDate } from './dates.js';
-import type { episodeTypes } from './options.js';
+import { TIME, type episodeTypes } from './options.js';
 
 export type Cell = string | number | boolean | Date | null;
 /** One table of a file. `row` is the number that a person sees in Excel. */
@@ -28,7 +28,7 @@ export type ImportedDay = {
 	weight: number | null;
 	notes: string[];
 	meals: { food: string; grams: number | null }[];
-	episodes: { type: string; notes: string | null }[];
+	episodes: { type: string; time: string | null; notes: string | null }[];
 };
 export type Problem = {
 	row: number;
@@ -207,6 +207,24 @@ function episodeType(header: string): string {
 	return known.find(([pattern]) => pattern.test(header))?.[1] ?? header.slice(0, 60);
 }
 
+// "ore 5", "ore 1.30 - pelo" or "07:15 schiuma".
+const TIME_FIRST =
+	/^(?:(?:ore|alle|at)\s*(\d{1,2})(?:[:.](\d{2}))?|(\d{1,2}):(\d{2}))(?![\d:.])[\s,;–-]*(.*)$/is;
+
+/** One episode with the text as its note, or several when each part starts with a time. */
+function parseEpisodes(text: string, type: string): ImportedDay['episodes'] {
+	const read = (part: string) => {
+		const [, h1, m1, h2, m2, rest] = TIME_FIRST.exec(part) ?? [];
+		const time = `${h1 ?? h2}:${m1 ?? m2 ?? '00'}`.padStart(5, '0');
+		return TIME.test(time) ? { type, time, notes: rest.trim().slice(0, 1000) || null } : null;
+	};
+	const parts = text.split(';').flatMap((part) => part.trim() || []);
+	const timed = parts.map(read);
+	return timed.every((one) => one !== null)
+		? timed
+		: [read(text) ?? { type, time: null, notes: text.slice(0, 1000) }];
+}
+
 const UNIT_AT_END = /(?<=\S)\s*[([]?\b(?:g|gr|grammi|grams)\b\.?[)\]]?\s*$/i;
 
 const hasContent = (day: ImportedDay) =>
@@ -277,8 +295,10 @@ export function toDays(table: Table, fields: ImportField[], order: DateOrder, to
 			} else if (field === 'episode' && text) {
 				const count = parseCount(cell);
 				const type = episodeType(header);
-				if (count === undefined) next.episodes.push({ type, notes: text.slice(0, 1000) });
-				else for (let n = 0; n < (count ?? 0); n++) next.episodes.push({ type, notes: null });
+				if (count === undefined) next.episodes.push(...parseEpisodes(text, type));
+				else
+					for (let n = 0; n < (count ?? 0); n++)
+						next.episodes.push({ type, time: null, notes: null });
 			} else if (field === 'notes' && text) next.notes.push(text);
 			else if (field === 'titled_note' && text) next.notes.push(`${header}: ${text}`);
 		});

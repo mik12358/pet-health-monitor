@@ -28,7 +28,6 @@ test('imports a CSV after a preview, and undoes it', async ({ page }) => {
 	await page.goto('/?date=2025-02-03');
 	await expect(page.getByLabel('Peso')).toHaveValue('4,15');
 	await expect(page.getByLabel('Scrivi una nota')).toHaveValue('Colore: rosso');
-	await expect(page.getByText('Giornata confermata')).toBeVisible();
 
 	// A second import of the same file finds the days already there and remembers the column.
 	await page.goto('/settings/import');
