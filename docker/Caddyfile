@@ -1,0 +1,17 @@
+{
+	admin off
+	auto_https disable_redirects
+	# Browsers send no server name when the address is an IP.
+	default_sni {$APP_HOST}
+}
+
+http://:8080 {
+	encode
+	reverse_proxy app:3000
+}
+
+https://{$APP_HOST}:8443 {
+	tls internal
+	encode
+	reverse_proxy app:3000
+}

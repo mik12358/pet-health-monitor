@@ -1,0 +1,11 @@
+.git
+.github
+.svelte-kit
+.env
+build
+data
+e2e
+node_modules
+test-results
+playwright-report
+src/lib/paraglide

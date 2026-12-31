@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"app_name": "Pet health monitor",
+	"nav_label": "Navigazione",
+	"nav_today": "Oggi",
+	"nav_history": "Storico",
+	"nav_charts": "Grafici",
+	"nav_treatments": "Cure",
+	"nav_settings": "Altro",
+	"today_empty": "Qui registrerai pasti, medicine, pipì, cacche, peso e note. Arriva con la fase 1.",
+	"history_empty": "Qui troverai i giorni passati. Arriva con la fase 4.",
+	"charts_empty": "Qui vedrai peso, abitudini ed episodi nel tempo. Arriva con la fase 4.",
+	"treatments_empty": "Qui gestirai i cicli di cura. Arriva con la fase 2.",
+	"language": "Lingua",
+	"language_it": "Italiano",
+	"language_en": "Inglese",
+	"version": "Versione {version}",
+	"error_not_found": "Pagina non trovata",
+	"error_generic": "Qualcosa non ha funzionato",
+	"back_today": "Torna a Oggi"
+}

@@ -1,0 +1,33 @@
+<script lang="ts">
+	import { version } from '../../../package.json';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, locales, setLocale } from '#lib/paraglide/runtime.js';
+
+	const names = { it: m.language_it, en: m.language_en };
+</script>
+
+<svelte:head><title>{m.nav_settings()} · {m.app_name()}</title></svelte:head>
+
+<h1 class="text-3xl font-extrabold">{m.nav_settings()}</h1>
+
+<fieldset class="mt-6 max-w-md">
+	<legend class="text-lg font-bold">{m.language()}</legend>
+	<div class="mt-3 flex gap-1 rounded-2xl bg-soft p-1">
+		{#each locales as locale (locale)}
+			<label
+				class="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl font-semibold text-muted has-checked:bg-bg has-checked:text-accent has-focus-visible:outline-3 has-focus-visible:outline-accent"
+			>
+				<input
+					type="radio"
+					name="locale"
+					class="sr-only"
+					value={locale}
+					checked={locale === getLocale()}
+					onchange={() => setLocale(locale)}
+				/>
+				{names[locale]()}
+			</label>
+		{/each}
+	</div>
+</fieldset>
+<p class="mt-8 text-sm text-muted">{m.version({ version })}</p>

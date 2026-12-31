@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"app_name": "Pet health monitor",
+	"nav_label": "Navigation",
+	"nav_today": "Today",
+	"nav_history": "History",
+	"nav_charts": "Charts",
+	"nav_treatments": "Treatments",
+	"nav_settings": "More",
+	"today_empty": "This is where you will log meals, medicines, litter box visits, weight and notes. Coming in phase 1.",
+	"history_empty": "This is where you will find past days. Coming in phase 4.",
+	"charts_empty": "This is where you will see weight, habits and episodes over time. Coming in phase 4.",
+	"treatments_empty": "This is where you will manage treatment cycles. Coming in phase 2.",
+	"language": "Language",
+	"language_it": "Italian",
+	"language_en": "English",
+	"version": "Version {version}",
+	"error_not_found": "Page not found",
+	"error_generic": "Something went wrong",
+	"back_today": "Back to Today"
+}

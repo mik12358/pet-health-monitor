@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    image: pet-health-monitor
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    environment:
+      APP_TIMEZONE: ${TZ:-Europe/Rome}
+      # Only Caddy can reach the app, so these headers can be trusted.
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+    volumes:
+      - data:/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      APP_HOST: ${APP_HOST:-localhost}
+    ports:
+      - '${HTTP_PORT:-8080}:8080'
+      - '${HTTPS_PORT:-8443}:8443'
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  data:
+  caddy:
