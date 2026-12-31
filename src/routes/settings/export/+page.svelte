@@ -48,11 +48,12 @@
 		void goto(`${resolve('/settings/export')}?${next}`, { replace: true, reset: false });
 	}
 	async function copy() {
-		// The clipboard interface does not exist over plain HTTP, so select the text and copy that.
-		if (navigator.clipboard) await navigator.clipboard.writeText(data.markdown);
-		else {
+		// The clipboard interface does not exist over plain HTTP, and a browser can refuse it.
+		try {
+			await navigator.clipboard.writeText(data.markdown);
+		} catch {
 			text.select();
-			document.execCommand('copy');
+			if (!document.execCommand('copy')) return;
 		}
 		copied = true;
 		setTimeout(() => (copied = false), 2500);

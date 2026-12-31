@@ -67,6 +67,13 @@ test('exports text for an assistant, in either language', async ({ page }) => {
 
 	await page.getByRole('button', { name: 'Tutto' }).click();
 	await expect(page.getByRole('button', { name: 'Tutto' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('copies the text also where the browser has no clipboard interface', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', { value: undefined });
+	});
+	await page.goto('/settings/export');
 	await page.getByRole('button', { name: 'Copia' }).click();
 	await expect(page.getByRole('button', { name: 'Copiato' })).toBeVisible();
 });
