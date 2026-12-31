@@ -12,10 +12,10 @@
 	import { formatWeight } from '#lib/domain/weight.js';
 	import {
 		ageLabel,
-		doseLabel,
 		episodeLabels,
 		labelOf,
 		momentLabels,
+		planLabel,
 		progressLabel,
 		severityLabels
 	} from '#lib/labels.js';
@@ -233,7 +233,12 @@
 			<ul class="mt-2">
 				{#each day.doses as item (item.treatmentId + item.slot)}
 					<li class="flex min-h-18 items-center gap-3 border-b border-line py-2">
-						{@render toggle(item.treatmentId, `${item.name}, ${item.slot}`, item.state, item.slot)}
+						{@render toggle(
+							item.treatmentId,
+							[item.name, item.slot].filter(Boolean).join(', '),
+							item.state,
+							item.slot
+						)}
 						<div class="flex-1">
 							<p
 								class={[
@@ -244,7 +249,8 @@
 								{item.name}
 							</p>
 							<p class="text-sm text-muted">
-								{item.slot}, {doseLabel(
+								{planLabel(
+									[item.slot],
 									item.dose,
 									item.unit,
 									locale
@@ -415,9 +421,9 @@
 {/snippet}
 
 {#snippet toggle(id: string, name: string, state: Day['doses'][number]['state'], slot?: string)}
-	<form onsubmit={submit} method="POST" action={slot ? '?/dose' : '?/meal'}>
+	<form onsubmit={submit} method="POST" action={slot !== undefined ? '?/dose' : '?/meal'}>
 		{@render toggleFields(id, state)}
-		{#if slot}<input type="hidden" name="slot" value={slot} />{/if}
+		{#if slot !== undefined}<input type="hidden" name="slot" value={slot} />{/if}
 		<button
 			aria-label={name}
 			aria-pressed={isOn(state)}

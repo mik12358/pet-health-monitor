@@ -147,9 +147,10 @@ it('writes a CSV that the import reads back', async () => {
 		pee: 3,
 		poop: 0,
 		weight: 4200,
-		notes: ['Medicine: Integratore A 08:00 0,5 compressa'], // kept as text
+		notes: [],
 		meals: [{ food: 'Umido renal', grams: 85 }],
-		episodes: []
+		episodes: [],
+		doses: [{ name: 'Integratore A', slot: '08:00', amount: 0.5, unit: 'compressa', taken: true }]
 	});
 	expect(read.days[1]).toMatchObject({ pee: null, poop: null, episodes: [{ type: 'vomit' }] });
 });

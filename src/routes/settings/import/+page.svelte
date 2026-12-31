@@ -99,7 +99,7 @@
 				<h2 class="heading">{m.import_columns()}</h2>
 				<div class="mt-3 grid gap-x-8 gap-y-4 lg:grid-cols-3">
 					{#each preview.columns as column, index (index)}
-						<label class="label">
+						<label class="label min-w-0">
 							{column.header}
 							<select
 								class="field"
@@ -156,6 +156,33 @@
 					<FormMessage message={m.import_nothing()} />
 				{/if}
 
+				{#if preview.newTreatments.length || preview.knownTreatments.length || preview.daysWithoutDoses}
+					<div>
+						<h3 class="font-semibold">{m.nav_treatments()}</h3>
+						<ul>
+							{#each preview.newTreatments as one, index (index)}
+								<li>
+									{m.import_treatment({
+										name: one.name,
+										dates: one.endDate
+											? m.cycle_dates({ start: date(one.startDate), end: date(one.endDate) })
+											: m.cycle_since({ start: date(one.startDate) }),
+										doses: one.doses
+									})}
+								</li>
+							{/each}
+							{#each preview.knownTreatments as one, index (index)}
+								<li>{m.import_treatment_known(one)}</li>
+							{/each}
+						</ul>
+						{#if preview.daysWithoutDoses}
+							<p class="mt-2 rounded-2xl bg-ginger-soft p-4">
+								{m.import_doses_left_out({ days: preview.daysWithoutDoses })}
+							</p>
+						{/if}
+					</div>
+				{/if}
+
 				{#if preview.problemRows}
 					<div class="rounded-2xl bg-ginger-soft p-4">
 						<p class="font-semibold">{m.import_problems({ rows: preview.problemRows })}</p>
@@ -187,7 +214,7 @@
 							</caption>
 							<thead>
 								<tr class="border-b border-line">
-									{#each [m.field_date(), m.pee(), m.poop(), m.weight(), m.food(), m.episodes(), m.notes()] as title (title)}
+									{#each [m.field_date(), m.pee(), m.poop(), m.weight(), m.food(), m.medicines(), m.episodes(), m.notes()] as title (title)}
 										<th class="py-2 pr-4 font-semibold">{title}</th>
 									{/each}
 								</tr>
@@ -206,6 +233,7 @@
 												)
 												.join(', ') || '–'}
 										</td>
+										<td class="py-2 pr-4">{day.doses.map((one) => one.name).join(', ') || '–'}</td>
 										<td class="py-2 pr-4">
 											{day.episodes.map((one) => labelOf(episodeLabels, one.type)).join(', ') ||
 												'–'}

@@ -16,7 +16,8 @@ export const importFields = [
 	'food_column',
 	'episode',
 	'notes',
-	'titled_note'
+	'titled_note',
+	'doses'
 ] as const;
 export type ImportField = (typeof importFields)[number];
 export type DateOrder = 'dmy' | 'mdy';
@@ -29,12 +30,30 @@ export type ImportedDay = {
 	notes: string[];
 	meals: { food: string; grams: number | null }[];
 	episodes: { type: string; time: string | null; notes: string | null }[];
+	/** An empty slot and a null amount mean that the file does not say them. */
+	doses: {
+		name: string;
+		slot: string;
+		amount: number | null;
+		unit: string | null;
+		taken: boolean;
+		/** The planned last day of the treatment, when the file says it. */
+		until?: LocalDate;
+	}[];
 };
 export type Problem = {
 	row: number;
 	header: string;
 	value: string;
-	reason: 'date' | 'future' | 'count' | 'weight' | 'grams' | 'grams_without_food' | 'long_notes';
+	reason:
+		| 'date'
+		| 'future'
+		| 'count'
+		| 'weight'
+		| 'grams'
+		| 'grams_without_food'
+		| 'long_notes'
+		| 'medicine';
 };
 
 const NOT_RECORDED = /^(|-+|–|—|\?|n\.?\s?r\.?|n\.?\s?d\.?|n\/a|null)$/i;
@@ -151,6 +170,7 @@ const guesses: [RegExp, ImportField][] = [
 	[/\b(vomit\w*|diarr\w*|episod\w*)/i, 'episode'],
 	[/\b(gramm\w*|grams?|quantit\w*|amount)/i, 'grams'],
 	[/\b(cib[oi]|papp[ae]|past[oi]|aliment\w*|foods?|meals?)\b/i, 'food'],
+	[/^(medicin[ae]|medicines?|cur[ae]|treatments?)$/i, 'doses'],
 	[/^(umid|secc|crocch|bustin|scatolett|snack|wet|dry|kibble)/i, 'food_column'],
 	// Kept as text, with its title, because a treatment can't be told from a cell.
 	[
@@ -225,13 +245,60 @@ function parseEpisodes(text: string, type: string): ImportedDay['episodes'] {
 		: [read(text) ?? { type, time: null, notes: text.slice(0, 1000) }];
 }
 
+const SKIPPED = /[\s,(]+(?:saltat[ao]|non dat[ao]|skipped|missed)\)?$/i;
+const UNTIL = /[\s,(]+(?:fino al(?:l['’])?|until)\s*([\d/.-]+)\)?/i;
+const DOSE_TIMES = /(?:^|[\s,(]+)(?:(?:ore|alle|at)\s+)?(\d{1,2}:\d{2})(?!\d)\)?/gi;
+const AMOUNT = /[\s,(]+(\d+(?:[.,]\d+)?|\d\/\d)\s*(\p{L}[^\d,;()]*)\)?$/u;
+
+/**
+ * Medicines such as "Farmaco A 08:00, 20:00 0,5 ml; Farmaco B, saltata". Only the name is needed.
+ * "Farmaco A, fino al 06/01/2027" also says when the treatment is planned to end.
+ * Undefined when a part has no name, or is too long to be one.
+ */
+export function parseDoses(cell: Cell, order: DateOrder = 'dmy'): ImportedDay['doses'] | undefined {
+	const parts = cellText(cell)
+		.split(/[;+\n]/)
+		.map((part) => part.trim())
+		.filter((part) => part && !NO.test(part));
+	const doses: ImportedDay['doses'] = [];
+	for (const part of parts) {
+		const [, end] = UNTIL.exec(part) ?? [];
+		const until = end ? parseDate(end, order) : undefined;
+		if (end && !until) return undefined;
+		const rest = part.replace(UNTIL, ' ').trim();
+		let name = rest.replace(SKIPPED, '');
+		const taken = name === rest;
+		const slots = [...name.matchAll(DOSE_TIMES)].map(([, time]) => time.padStart(5, '0'));
+		name = name.replace(DOSE_TIMES, ' ').trim();
+		const [found, number, unit] = AMOUNT.exec(name) ?? [];
+		if (found) name = name.slice(0, -found.length);
+		name = name.replace(/\s+/g, ' ').replace(/[\s,:–-]+$/, '');
+		if (!/\p{L}/u.test(name) || YES.test(name) || name.length > 80) return undefined;
+		if (slots.some((slot) => !TIME.test(slot))) return undefined;
+		const [top, bottom] = (number ?? '').split('/');
+		const value = number ? Number(top.replace(',', '.')) / Number(bottom ?? 1) : 0;
+		const amount = value > 0 && Number.isFinite(value) ? value : null;
+		for (const slot of slots.length ? slots : ['']) {
+			doses.push({
+				name,
+				slot,
+				amount,
+				unit: unit?.trim().slice(0, 30) || null,
+				taken,
+				...(until && { until })
+			});
+		}
+	}
+	return doses;
+}
+
 const UNIT_AT_END = /(?<=\S)\s*[([]?\b(?:g|gr|grammi|grams)\b\.?[)\]]?\s*$/i;
 
 const hasContent = (day: ImportedDay) =>
 	day.pee !== null ||
 	day.poop !== null ||
 	day.weight !== null ||
-	day.notes.length + day.meals.length + day.episodes.length > 0;
+	day.notes.length + day.meals.length + day.episodes.length + day.doses.length > 0;
 
 /** The most that the note of a day can hold. */
 const MAX_NOTES = 5000;
@@ -259,7 +326,8 @@ export function toDays(table: Table, fields: ImportField[], order: DateOrder, to
 			weight: null,
 			notes: [],
 			meals: [],
-			episodes: []
+			episodes: [],
+			doses: []
 		};
 		let lastMeal: ImportedDay['meals'][number] | undefined;
 		let sawFood = false;
@@ -299,6 +367,11 @@ export function toDays(table: Table, fields: ImportField[], order: DateOrder, to
 				else
 					for (let n = 0; n < (count ?? 0); n++)
 						next.episodes.push({ type, time: null, notes: null });
+			} else if (field === 'doses') {
+				const doses = parseDoses(cell, order);
+				if (doses?.every(({ until }) => !until || !date || until >= date))
+					next.doses.push(...doses);
+				else wrong(i, 'medicine');
 			} else if (field === 'notes' && text) next.notes.push(text);
 			else if (field === 'titled_note' && text) next.notes.push(`${header}: ${text}`);
 		});
@@ -325,6 +398,7 @@ export function toDays(table: Table, fields: ImportField[], order: DateOrder, to
 		day.notes.push(...next.notes);
 		day.meals.push(...next.meals);
 		day.episodes.push(...next.episodes);
+		day.doses.push(...next.doses);
 	}
 	return {
 		// A row with a date alone, often prepared in advance, says nothing about that day.

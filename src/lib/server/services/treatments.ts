@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { daysBetween, plannedTimes, progress, scheduleOn } from '#lib/domain/cycle.js';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
 import type { Db } from '../db/connect.js';
@@ -159,7 +159,10 @@ export function setDose(
 }
 
 /** Finds a medicine by name and unit, whatever the capitals, or adds it. */
-function findOrAddMedication(db: Db, fields: Pick<TreatmentFields, 'name' | 'kind' | 'unit'>) {
+export function findOrAddMedication(
+	db: Db,
+	fields: Pick<TreatmentFields, 'name' | 'kind' | 'unit'>
+) {
 	const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 	const known = listMedications(db).find(
 		(m) => same(m.name, fields.name) && same(m.unit, fields.unit)
@@ -169,6 +172,40 @@ function findOrAddMedication(db: Db, fields: Pick<TreatmentFields, 'name' | 'kin
 		db.update(medication).set({ kind: fields.kind }).where(eq(medication.id, known.id)).run();
 	}
 	return known;
+}
+
+/**
+ * Adds what an imported diary did not say. It was unknown before too, so it applies to the doses
+ * already recorded. When there are several times, those doses go to the first.
+ */
+function completePlan(
+	db: Db,
+	treatmentId: string,
+	old: { validFrom: LocalDate; dose: number; times: string[] },
+	plan: { dose: number; times: string[]; everyDays: number }
+) {
+	db.update(treatmentSchedule)
+		.set(plan)
+		.where(
+			and(
+				eq(treatmentSchedule.treatmentId, treatmentId),
+				eq(treatmentSchedule.validFrom, old.validFrom)
+			)
+		)
+		.run();
+	const mine = eq(doseLog.treatmentId, treatmentId);
+	if (plan.dose && !old.dose) {
+		db.update(doseLog)
+			.set({ dose: plan.dose })
+			.where(and(mine, or(isNull(doseLog.dose), eq(doseLog.dose, 0))))
+			.run();
+	}
+	if (!plan.times[0] || old.times[0]) return;
+	const doses = db.select().from(doseLog).where(mine).all();
+	for (const { id, date } of doses.filter((dose) => !dose.slot)) {
+		if (doses.some((dose) => dose.date === date && dose.slot === plan.times[0])) continue;
+		db.update(doseLog).set({ slot: plan.times[0] }).where(eq(doseLog.id, id)).run();
+	}
 }
 
 export function saveTreatment(
@@ -199,6 +236,10 @@ export function saveTreatment(
 		if (!old) return null;
 		tx.update(treatment).set(values).where(eq(treatment.id, id)).run();
 		const latest = old.schedules[old.schedules.length - 1];
+		if (!latest.dose || !latest.times[0]) {
+			completePlan(inside, id, latest, plan);
+			return id;
+		}
 		const unchanged =
 			latest.dose === dose &&
 			latest.everyDays === everyDays &&

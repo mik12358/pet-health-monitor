@@ -27,7 +27,7 @@ const episodeFields = {
 export const recordFields = {
 	count: z.object({ counter: z.enum(['pee', 'poop']), tap: z.enum(['add', 'remove', 'none']) }),
 	meal: z.object({ id, on: checkbox }),
-	dose: z.object({ id, slot: id, on: checkbox }),
+	dose: z.object({ id, slot: z.string().max(64), on: checkbox }),
 	amounts: z.object({
 		mealId: optionalText(64),
 		defaultMealId: optionalText(64),

@@ -109,7 +109,7 @@ function treatmentTable(db: Db, pet: Pet, { start, end, today }: Period) {
 			[
 				i > 0 && m.md_from({ date: s.validFrom }),
 				doseLabel(s.dose, clean(t.unit), getLocale()),
-				m.md_times({ times: s.times.join(', ') }),
+				s.times[0] ? m.md_times({ times: s.times.join(', ') }) : m.time_unstated(),
 				s.everyDays > 1 && m.every_n_days({ days: s.everyDays })
 			]
 				.filter(Boolean)
@@ -240,8 +240,8 @@ function mealText({ food, offered, eaten, moment }: RecordedDay['meals'][number]
 }
 
 export function doseText({ name, unit, dose, slot, taken }: RecordedDay['doses'][number]) {
-	const amount = dose === null ? '' : ` ${doseLabel(dose, clean(unit), getLocale())}`;
-	return `${clean(name)} ${slot}${taken ? amount : `, ${m.dose_skipped()}`}`;
+	const amount = !dose ? '' : ` ${doseLabel(dose, clean(unit), getLocale())}`;
+	return `${[clean(name), slot].filter(Boolean).join(' ')}${taken ? amount : `, ${m.dose_skipped()}`}`;
 }
 
 export function episodeText({ type, time, severity, notes }: RecordedDay['episodes'][number]) {

@@ -85,3 +85,59 @@ test('exports every day and record', async ({ page }) => {
 	expect(data).not.toContain('Tester');
 	expect((await page.request.get('/settings/export/other')).status()).toBe(404);
 });
+
+test('imports past medicines as treatments, completes them and undoes them', async ({ page }) => {
+	const rows = [
+		'Data;Medicine',
+		'10/02/2025;Farmaco A 20:30, fino al 12/02/2025',
+		'11/02/2025;Farmaco A 20:30',
+		'12/02/2025;Farmaco A 20:30; Farmaco B'
+	].map((row) => row.replace('Farmaco A 20:30; Farmaco B', '"Farmaco A 20:30; Farmaco B"'));
+	const buffer = Buffer.from(rows.join('\r\n'));
+	const choose = async () => {
+		await page.goto('/settings/import');
+		await page
+			.getByLabel('Scegli un file')
+			.setInputFiles({ name: 'cure.csv', mimeType: 'text/csv', buffer });
+	};
+	await choose();
+	// A long example must not make the page wider than the phone.
+	const extra = await page.evaluate(() => document.body.scrollWidth - innerWidth);
+	expect(extra).toBeLessThanOrEqual(0);
+	await expect(
+		page.getByText('Farmaco A: nuova cura. Dal 10 feb 2025 al 12 feb 2025. Dosi: 3.')
+	).toBeVisible();
+	await page.getByRole('button', { name: 'Importa 3 giorni' }).click();
+	await expect(page.getByRole('status')).toHaveText('Import completato. Giorni salvati: 3.');
+
+	await page.goto('/?date=2025-02-12');
+	await expect(page.getByText('20:30, dose non indicata')).toBeVisible();
+	await expect(page.getByText('ora e dose non indicate')).toBeVisible();
+	// A dose without a time can still be changed with a tap.
+	const unknown = page.getByRole('button', { name: 'Farmaco B', exact: true });
+	await unknown.click();
+	await expect(unknown).toHaveAttribute('aria-pressed', 'false');
+	await unknown.click();
+	await expect(unknown).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText('Modifiche da inviare')).toHaveCount(0);
+
+	// The dose can stay unknown, or be added later for the doses already there.
+	await page.goto('/treatments');
+	await page.getByRole('button', { name: 'Modifica: Farmaco A' }).click();
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByRole('button', { name: 'Salva' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Modifica: Farmaco A' }).click();
+	await page.getByLabel('Dose').fill('0,5');
+	await page.getByLabel('Unità').fill('ml');
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByText('0,5 ml · 20:30')).toBeVisible();
+	await page.goto('/?date=2025-02-10');
+	await expect(page.getByText('20:30, 0,5 ml')).toBeVisible();
+
+	await choose();
+	await expect(page.getByText(/^Giorni con medicine che resteranno fuori.*: 3\./)).toBeVisible();
+	await page.getByRole('button', { name: 'Annulla import' }).click();
+	await expect(page.getByRole('status')).toHaveText('Import annullato.');
+	await page.goto('/treatments');
+	await expect(page.getByText('Farmaco')).toHaveCount(0);
+});

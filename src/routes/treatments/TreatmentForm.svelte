@@ -27,11 +27,15 @@
 	let startDate = $state(initial?.startDate ?? untrack(() => today));
 	let endDate = $state(initial?.endDate ?? '');
 	let times = $state([...(initial?.times ?? ['08:00'])]);
-	const dose = initial
+	const lacksDose = !!initial && !initial.dose;
+	const lacksTime = !!initial && !initial.times[0];
+	const dose = initial?.dose
 		? new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 3, useGrouping: false }).format(
 				initial.dose
 			)
-		: '1';
+		: lacksDose
+			? ''
+			: '1';
 	const isKept = $derived(!!item && item.taken + item.skipped > 0);
 
 	// The length and the last day are two ways to write the same thing.
@@ -78,7 +82,14 @@
 	<div class="grid grid-cols-3 gap-3">
 		<label class="label">
 			{m.dose()}
-			<input class="field" name="dose" inputmode="decimal" required maxlength="8" value={dose} />
+			<input
+				class="field"
+				name="dose"
+				inputmode="decimal"
+				required={!lacksDose}
+				maxlength="8"
+				value={dose}
+			/>
 		</label>
 		<label class="label col-span-2">
 			{m.unit()}
@@ -86,7 +97,7 @@
 				class="field"
 				name="unit"
 				list="{listId}-units"
-				required
+				required={!lacksDose}
 				maxlength="30"
 				value={initial?.unit ?? ''}
 			/>
@@ -95,6 +106,7 @@
 			</datalist>
 		</label>
 	</div>
+	{#if lacksDose || lacksTime}<p class="text-sm text-muted">{m.unstated_hint()}</p>{/if}
 	<fieldset>
 		<legend class="text-sm font-semibold">{m.dose_times()}</legend>
 		<div class="mt-1 flex flex-wrap items-center gap-2">
@@ -103,7 +115,7 @@
 					<input
 						class="field w-36"
 						type="time"
-						required
+						required={!lacksTime}
 						aria-label={m.dose_time({ number: index + 1 })}
 						bind:value={times[index]}
 					/>

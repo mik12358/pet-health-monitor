@@ -347,5 +347,14 @@
 	"episode_name": "Name of the episode",
 	"episode_quick": "Default episodes",
 	"episode_quick_add": "Record: {name}",
-	"episode_details": "Add details"
+	"episode_details": "Add details",
+	"field_doses": "Medicines given, as treatments",
+	"import_problem_medicine": "the name of the medicine is missing",
+	"dose_unstated": "dose not stated",
+	"time_unstated": "time not stated",
+	"time_and_dose_unstated": "time and dose not stated",
+	"unstated_hint": "The imported file did not say the time or the dose. If you add them, they also apply to the doses already recorded. With several times, those doses go to the first.",
+	"import_treatment": "{name}: new treatment. {dates}. Doses: {doses}.",
+	"import_treatment_known": "{name}: added to the treatment that is already there. Doses: {doses}.",
+	"import_doses_left_out": "Days with medicines that will be left out, because they already have data: {days}. If you imported this file before, undo that import first. Otherwise choose \"Add only what is missing\"."
 }

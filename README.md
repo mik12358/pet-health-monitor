@@ -1,66 +1,66 @@
 # Pet health monitor
 
-Diario quotidiano della salute del gatto: pasti, medicine, pipì, cacche, peso, note ed episodi. App web in italiano e inglese, pensata per il telefono e comoda anche da PC.
+A daily diary of a cat's health: meals, medicines, pee, poop, weight, notes and episodes. A web app in Italian and English, made for the phone and comfortable on a computer.
 
-[English version](README.en.md)
+[Versione italiana](README.it.md)
 
-Si registrano le giornate anche senza connessione, si seguono i cicli di cura, si importa un diario da Excel o CSV e si rivede tutto nei grafici e nello storico. La guida all'uso è nell'app, in **Altro → Guida**.
+It records days even without a connection, follows courses of treatment, imports a diary from Excel or CSV, and shows everything in charts and in the history. The user guide is in the app, under **More → Guide**.
 
-## Avvio su Debian
+## Start on Debian
 
-Servono Docker e il plugin Compose.
+You need Docker and its Compose plugin.
 
 ```sh
-cp .env.example .env    # scegli porte, indirizzo e fuso orario
+cp .env.example .env    # choose ports, address and time zone
 docker compose up -d --build
 ```
 
-- `http://<indirizzo-del-server>:8080` funziona subito.
-- `https://<APP_HOST>:8443` serve per installare l'app sul telefono. `APP_HOST` deve essere il nome o l'IP che scrivi nel browser.
+- `http://<server-address>:8080` works at once.
+- `https://<APP_HOST>:8443` is needed to install the app on a phone. `APP_HOST` must be the name or IP that you type in the browser.
 
-### Primo utente
+### First user
 
-Al primo avvio l'app chiede di creare il primo utente: fallo subito, perché chi apre la pagina per primo sceglie la password. Gli altri si aggiungono da **Altro → Utenti e password**.
+On the first start the app asks you to create the first user. Do it right away, because whoever opens the page first chooses the password. Add the others from **More → Users and password**.
 
-Se apri una porta a internet, apri solo quella HTTPS e solo dopo aver creato il primo utente.
+If you open a port to the internet, open only the HTTPS one, and only after you have created the first user.
 
-Password dimenticata? Questo comando ne crea una nuova:
+Forgot a password? This command makes a new one:
 
 ```sh
-docker compose exec app node scripts/reset-password.js <nome-utente>
+docker compose exec app node scripts/reset-password.js <username>
 ```
 
-### Aggiornamento
+### Update
 
 ```sh
 git pull
 docker compose up -d --build
 ```
 
-### App sul telefono
+### App on the phone
 
-Il telefono installa l'app solo da un indirizzo HTTPS di cui si fida. Caddy crea un certificato valido solo per la tua rete:
+A phone installs the app only from an HTTPS address that it trusts. Caddy makes a certificate that is valid only for your network:
 
-1. In `.env` scrivi in `APP_HOST` l'indirizzo IP del server, poi esegui `docker compose up -d`.
-2. Dal telefono apri `http://<indirizzo-del-server>:8080` e vai in **Altro → Installa sul telefono**. La pagina scarica il certificato e spiega i passaggi per iPhone e Android.
+1. In `.env` set `APP_HOST` to the IP address of the server, then run `docker compose up -d`.
+2. On the phone open `http://<server-address>:8080` and go to **More → Install on your phone**. The page downloads the certificate and explains the steps for iPhone and Android.
 
-Da quell'indirizzo l'app si apre anche senza connessione: il pannello Oggi continua a registrare e invia tutto quando il server risponde.
+From that address the app also opens without a connection: the Today panel goes on recording, and sends everything when the server answers.
 
-Da telefono si scarica solo la parte pubblica del certificato. La chiave privata resta nel volume `caddy`: se cancelli il volume, i dispositivi devono installare un certificato nuovo.
+Only the public part of the certificate can be downloaded. The private key stays in the `caddy` volume: if you delete the volume, every device has to install a new certificate.
 
-## Dati e backup
+## Data and backups
 
-Database e foto sono nel volume `data`. `docker compose down -v` cancella tutti i dati, backup compresi.
+The database and the photos are in the `data` volume. `docker compose down -v` deletes all the data, backups included.
 
-Ogni notte, dalle 3, l'app copia database e foto in `/data/backups/daily` e conserva gli ultimi 30 giorni. Da **Altro → Backup** puoi vedere le copie e crearne una subito. Prima di ogni aggiornamento della struttura del database l'app salva una copia anche in `/data/backups`.
+Every night, from 3 o'clock, the app copies the database and the photos to `/data/backups/daily` and keeps the last 30 days. Under **More → Backup** you can see the copies and make one at once. The app also saves a copy in `/data/backups` before each update of the database structure.
 
-Le copie stanno sullo stesso server, quindi portale ogni tanto altrove. Contengono anche i dati di accesso, protetti ma da non condividere:
+The copies are on the same server, so take them elsewhere from time to time. They also hold the sign-in data, protected but not to be shared:
 
 ```sh
 docker compose cp app:/data/backups ./backups
 ```
 
-Per ripristinare un giorno, per esempio il 30 dicembre:
+To restore a day, for example 30 December:
 
 ```sh
 docker compose stop app
@@ -68,24 +68,24 @@ docker compose run --rm app node scripts/restore.js 2026-12-30
 docker compose up -d
 ```
 
-I dati presenti prima del ripristino restano in `/data/backups/before-restore-…`.
+The data from before the restore stays in `/data/backups/before-restore-…`.
 
-## Import ed export
+## Import and export
 
-- **Altro → Importa da Excel o CSV** legge file `.xlsx` e `.csv` fino a 10 MB. L'app propone che cosa contiene ogni colonna, mostra un'anteprima e segnala le righe con problemi. L'ultimo import si può annullare. Dalla stessa pagina si scarica un modello vuoto.
-- **Altro → Esporta** crea un testo Markdown per un assistente AI o per il veterinario, e scarica lo storico in CSV o JSON.
+- **More → Import from Excel or CSV** reads `.xlsx` and `.csv` files up to 10 MB. The app suggests what each column holds, shows a preview and points out rows with problems. A column named "Medicines" becomes treatments with their given doses. The last import can be undone. The same page has an empty template.
+- **More → Export** makes a Markdown text for an AI assistant or for the vet, and downloads the history as CSV or JSON.
 
-## Sviluppo
+## Development
 
-Serve Node.js 26 (o almeno 22.17).
+You need Node.js 26 (or at least 22.17).
 
-| Comando                             | Cosa fa                                             |
-| ----------------------------------- | --------------------------------------------------- |
-| `npm install`                       | Installa le dipendenze                              |
-| `npm run dev`                       | Avvia l'app in sviluppo, con i dati in `./data`     |
-| `npm run lint` e `npm run check`    | Controllano stile e tipi                            |
-| `npm run test:unit -- --run`        | Test di calcoli e database                          |
-| `npm run build && npm run test:e2e` | Test nel browser                                    |
-| `npm run db:generate`               | Crea una migrazione dopo una modifica a `schema.ts` |
+| Command                             | What it does                                    |
+| ----------------------------------- | ----------------------------------------------- |
+| `npm install`                       | Installs the dependencies                       |
+| `npm run dev`                       | Starts the app, with its data in `./data`       |
+| `npm run lint` and `npm run check`  | Check style and types                           |
+| `npm run test:unit -- --run`        | Tests of calculations and database              |
+| `npm run build && npm run test:e2e` | Tests in the browser                            |
+| `npm run db:generate`               | Makes a migration after a change to `schema.ts` |
 
-I testi sono in `messages/it.json` e `messages/en.json`, la guida in `src/lib/guide.ts`.
+The texts are in `messages/it.json` and `messages/en.json`, the guide in `src/lib/guide.ts`.

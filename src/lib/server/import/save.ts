@@ -11,9 +11,13 @@ import {
 	food,
 	importBatch,
 	meal,
-	treatment
+	medication,
+	treatment,
+	treatmentSchedule
 } from '../db/schema.js';
 import { findOrAddFood } from '../services/defaults.js';
+import { findOrAddMedication, listMedications, treatments } from '../services/treatments.js';
+import { planTreatments, type NewDose } from './treatments.js';
 
 // Ids are random and times can be equal, so the order is the one in which rows were added.
 const latestFirst = sql`import_batch.rowid desc`;
@@ -33,7 +37,14 @@ type Change = {
 	episodesAdded: string[];
 	episodesRemoved: (typeof episode.$inferSelect)[];
 };
-type Changes = { days: Change[]; foodsAdded: string[] };
+type Changes = {
+	days: Change[];
+	foodsAdded: string[];
+	// Missing in imports of the versions that could not read treatments.
+	dosesAdded?: string[];
+	treatmentsAdded?: string[];
+	medicationsAdded?: string[];
+};
 
 /** The dates that already hold something. */
 export function recordedDates(db: Db, petId: string): Set<LocalDate> {
@@ -57,7 +68,8 @@ export function saveImport(
 	petId: string,
 	source: { fileName: string; mapping: Record<string, string> },
 	days: ImportedDay[],
-	policy: Policy
+	policy: Policy,
+	today: LocalDate
 ) {
 	return db.transaction((tx) => {
 		const inside = tx as unknown as Db;
@@ -159,11 +171,63 @@ export function saveImport(
 		});
 		const foodsAdded = [...foods.values()].filter((id) => !knownFoods.has(id));
 		tx.update(importBatch)
-			.set({ changes: { days: changes, foodsAdded } satisfies Changes })
+			.set({
+				changes: {
+					days: changes,
+					foodsAdded,
+					...saveTreatments(inside, petId, todo, days, today)
+				} satisfies Changes
+			})
 			.where(eq(importBatch.id, batch.id))
 			.run();
 		return { days: todo.length };
 	});
+}
+
+function saveTreatments(
+	db: Db,
+	petId: string,
+	todo: ImportedDay[],
+	days: ImportedDay[],
+	today: LocalDate
+) {
+	const plan = planTreatments(treatments(db, petId), todo, days, today);
+	const medicationsBefore = new Set(listMedications(db).map(({ id }) => id));
+	const medicationsAdded = new Set<string>();
+	const addDose = (
+		treatmentId: string,
+		{ date, slot, amount, taken }: Pick<NewDose, 'date' | 'slot' | 'amount' | 'taken'>
+	) =>
+		db
+			.insert(doseLog)
+			.values({ treatmentId, date, slot, dose: amount, status: taken ? 'taken' : 'skipped' })
+			.returning()
+			.get().id;
+
+	const dosesAdded = plan.doses.map((dose) => addDose(dose.treatmentId, dose));
+	const treatmentsAdded = plan.treatments.map((one) => {
+		// A medicine that the app knows brings its unit.
+		const known = listMedications(db).find(
+			({ name, unit }) =>
+				name.toLowerCase() === one.name.toLowerCase() &&
+				(!one.unit || unit.toLowerCase() === one.unit.toLowerCase())
+		);
+		const { id: medicationId } =
+			known ?? findOrAddMedication(db, { name: one.name, kind: 'medicine', unit: one.unit ?? '' });
+		if (!medicationsBefore.has(medicationId)) medicationsAdded.add(medicationId);
+		const { startDate, endDate, dose, times } = one;
+		const { id } = db
+			.insert(treatment)
+			.values({ petId, medicationId, startDate, endDate })
+			.returning()
+			.get();
+		db.insert(treatmentSchedule)
+			.values({ treatmentId: id, validFrom: startDate, dose, times })
+			.run();
+		for (const dose of one.doses) dosesAdded.push(addDose(id, dose));
+		return id;
+	});
+	return { dosesAdded, treatmentsAdded, medicationsAdded: [...medicationsAdded] };
 }
 
 export function listImports(db: Db, petId: string) {
@@ -208,7 +272,26 @@ export function undoImport(db: Db, petId: string, id: string) {
 	return db.transaction((tx) => {
 		const batch = lastImport(tx as unknown as Db, petId);
 		if (batch?.id !== id) return false;
-		const { days, foodsAdded } = batch.changes as Changes;
+		const {
+			days,
+			foodsAdded,
+			dosesAdded = [],
+			treatmentsAdded = [],
+			medicationsAdded = []
+		} = batch.changes as Changes;
+		// One by one, because a query can hold only so many values.
+		for (const doseId of dosesAdded) tx.delete(doseLog).where(eq(doseLog.id, doseId)).run();
+		for (const treatmentId of treatmentsAdded) {
+			// Doses recorded by hand since then keep their treatment.
+			const mine = eq(doseLog.treatmentId, treatmentId);
+			if (tx.select().from(doseLog).where(mine).limit(1).get()) continue;
+			tx.delete(treatment).where(eq(treatment.id, treatmentId)).run();
+		}
+		for (const medicationId of medicationsAdded) {
+			const mine = eq(treatment.medicationId, medicationId);
+			if (tx.select().from(treatment).where(mine).limit(1).get()) continue;
+			tx.delete(medication).where(eq(medication.id, medicationId)).run();
+		}
 		for (const change of days) {
 			const { date } = change;
 			if (change.mealsAdded.length)

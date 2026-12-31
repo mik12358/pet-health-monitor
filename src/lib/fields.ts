@@ -43,6 +43,9 @@ export const timesOfDay = z
 	.string()
 	.transform((value) => [...new Set(value.split(',').filter(Boolean))].sort())
 	.pipe(z.array(z.string().regex(TIME)).min(1).max(12));
+/** Left empty for an imported treatment whose diary did not say them. */
+export const doseOrUnstated = z.union([z.literal('').transform(() => 0), doseAmount]);
+export const timesOrUnstated = z.union([z.literal('').transform(() => ['']), timesOfDay]);
 export const optionalWeight = z.string().transform((value, context) => {
 	if (!value.trim()) return null;
 	const parsed = parseWeight(value);

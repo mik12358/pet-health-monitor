@@ -4,13 +4,26 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { ImportedDay } from '#lib/domain/import.js';
 import { connect, type Db } from '../db/connect.js';
-import { day, dayNote, episode, food, meal } from '../db/schema.js';
+import {
+	day,
+	dayNote,
+	doseLog,
+	episode,
+	food,
+	meal,
+	medication,
+	treatment,
+	treatmentSchedule
+} from '../db/schema.js';
 import * as days from '../services/days.js';
+import * as treatments from '../services/treatments.js';
+import { addDays } from '#lib/domain/dates.js';
 import { savePet } from '../services/pets.js';
 import * as imports from './save.js';
 
 const OLD = '2027-01-10';
 const NEW = '2027-01-11';
+const TODAY = '2027-03-10';
 const source = { fileName: 'diary.csv', mapping: { Data: 'date' } };
 const imported = (date: string, more: Partial<ImportedDay> = {}): ImportedDay => ({
 	date,
@@ -20,6 +33,7 @@ const imported = (date: string, more: Partial<ImportedDay> = {}): ImportedDay =>
 	notes: ['from file'],
 	meals: [{ food: 'Tuna', grams: 50 }],
 	episodes: [{ type: 'vomit', time: null, notes: null }],
+	doses: [],
 	...more
 });
 
@@ -43,7 +57,7 @@ afterEach(() => {
 });
 
 const run = (policy: imports.Policy, list = [imported(OLD), imported(NEW)]) =>
-	imports.saveImport(db, petId, source, list, policy);
+	imports.saveImport(db, petId, source, list, policy, TODAY);
 const view = (date: string) => {
 	const { pee, poop, weight, freeNote, meals, episodes } = days.getDay(db, petId, date);
 	return {
@@ -56,7 +70,9 @@ const view = (date: string) => {
 	};
 };
 const everything = () =>
-	[day, meal, episode, food, dayNote].map((table) => db.select().from(table).all());
+	[day, meal, episode, food, dayNote, medication, treatment, treatmentSchedule, doseLog].map(
+		(table) => db.select().from(table).all()
+	);
 
 it('leaves days that hold something alone when asked to skip them', () => {
 	const before = view(OLD);
@@ -113,7 +129,14 @@ it('keeps a value changed by hand after the import', () => {
 it('undoes only the latest import, and remembers the columns', () => {
 	run('skip');
 	const first = imports.lastImport(db, petId)!.id;
-	imports.saveImport(db, petId, { ...source, mapping: { Data: 'date', X: 'notes' } }, [], 'skip');
+	imports.saveImport(
+		db,
+		petId,
+		{ ...source, mapping: { Data: 'date', X: 'notes' } },
+		[],
+		'skip',
+		TODAY
+	);
 	expect(imports.undoImport(db, petId, first)).toBe(false);
 	expect(imports.knownMapping(db, petId)).toEqual({ Data: 'date', X: 'notes' });
 });
@@ -123,4 +146,102 @@ it('saves nothing when a day fails', () => {
 	expect(() => run('replace', [imported(NEW), imported('2027-01-12', { pee: -1 })])).toThrow();
 	expect(everything()).toEqual(before);
 	expect(imports.listImports(db, petId)).toEqual([]);
+});
+
+/** Farmaco A for 10 days, 2 without, 5 more, a month without and 8 more. Then Farmaco B. */
+function diary() {
+	const gaps = [
+		['Farmaco A', 10],
+		[null, 2],
+		['Farmaco A', 5],
+		[null, 30],
+		['Farmaco A', 8],
+		['Farmaco B', 4]
+	] as const;
+	const names = gaps.flatMap(([name, days]) => Array.from({ length: days }, () => name));
+	return names.map((name, i) =>
+		imported(addDays('2027-01-11', i), {
+			doses: name ? [{ name, slot: '', amount: null, unit: null, taken: true }] : []
+		})
+	);
+}
+const cycles = () =>
+	treatments
+		.overview(db, petId, TODAY)
+		.map((t) => [t.name, t.startDate, t.endDate, t.taken, t.missing]);
+
+it('turns the medicines of a diary into treatments, and undoes them', () => {
+	const before = everything();
+	run('skip', diary());
+	expect(cycles()).toEqual([
+		['Farmaco A', '2027-01-11', '2027-01-27', 15, 2],
+		['Farmaco A', '2027-02-27', '2027-03-06', 8, 0],
+		['Farmaco B', '2027-03-07', null, 4, 0]
+	]);
+	expect(days.getDay(db, petId, '2027-01-11').doses).toMatchObject([
+		{ name: 'Farmaco A', slot: '', dose: 0, state: 'recorded' }
+	]);
+	imports.undoImport(db, petId, imports.lastImport(db, petId)!.id);
+	expect(everything()).toEqual(before);
+});
+
+it('never overlaps a treatment that is in the app, nor repeats its doses', () => {
+	const plan = { kind: 'medicine', unit: 'ml', dose: 1, times: ['08:00'], everyDays: 1 } as const;
+	const start = '2027-03-08';
+	const fields = { ...plan, times: ['08:00'], name: 'farmaco b', startDate: start, endDate: null };
+	const id = treatments.saveTreatment(db, petId, null, { ...fields, notes: null }, TODAY)!;
+	treatments.setDose(db, petId, '2027-03-09', id, '08:00', false);
+	days.setWeight(db, petId, '2027-03-09', 4100);
+	const before = everything();
+	run('complete', diary());
+	expect(cycles().slice(2)).toEqual([
+		['farmaco b', '2027-03-07', '2027-03-07', 1, 0],
+		['farmaco b', '2027-03-08', null, 2, 0]
+	]);
+	expect(days.getDay(db, petId, '2027-03-09').doses[0].state).toBe('skipped');
+	imports.undoImport(db, petId, imports.lastImport(db, petId)!.id);
+	expect(everything()).toEqual(before);
+});
+
+it('lets the time and the dose be added later, for the doses already there too', () => {
+	run('skip', diary());
+	const [first] = treatments.overview(db, petId, TODAY);
+	const { name, kind, everyDays, startDate, endDate, notes } = first;
+	const fields = { name, kind, everyDays, startDate, endDate, notes };
+	const plan = { unit: 'ml', dose: 0.5, times: ['09:00', '21:00'] };
+	treatments.saveTreatment(db, petId, first.id, { ...fields, ...plan }, TODAY);
+	expect(days.getDay(db, petId, '2027-01-11').doses).toMatchObject([
+		{ slot: '09:00', dose: 0.5, unit: 'ml', state: 'recorded' },
+		{ slot: '21:00', state: 'off' }
+	]);
+	expect(treatments.overview(db, petId, TODAY)[0]).toMatchObject({ taken: 15, missing: 19 });
+
+	// Undoing still removes what came from the file, and what was recorded by hand stays.
+	treatments.setDose(db, petId, '2027-01-11', first.id, '21:00', true);
+	imports.undoImport(db, petId, imports.lastImport(db, petId)!.id);
+	expect(cycles()).toMatchObject([['Farmaco A', '2027-01-11', '2027-01-27', 1, 33]]);
+});
+
+it('plans the rest of a treatment whose end the file says', () => {
+	const list = diary();
+	const last = list[list.length - 1];
+	last.doses[0].slot = '08:30';
+	last.doses[0].until = '2027-03-16';
+	run('skip', list);
+	expect(cycles().at(-1)).toEqual(['Farmaco B', '2027-03-07', '2027-03-16', 4, 0]);
+	// The days to come are planned, and nothing is recorded in them.
+	expect(days.getDay(db, petId, '2027-03-11').doses).toMatchObject([{ state: 'suggested' }]);
+	expect(days.getDay(db, petId, '2027-03-17').doses).toEqual([]);
+});
+
+it('knows how a treatment ends also when the last day is left as it is', () => {
+	const list = diary();
+	const last = list[list.length - 1];
+	days.setWeight(db, petId, last.date, 4100);
+	run('skip', list);
+	expect(cycles().at(-1)).toEqual(['Farmaco B', '2027-03-07', null, 3, 0]);
+	imports.undoImport(db, petId, imports.lastImport(db, petId)!.id);
+	last.doses[0].until = '2027-03-16';
+	run('skip', list);
+	expect(cycles().at(-1)).toEqual(['Farmaco B', '2027-03-07', '2027-03-16', 3, 0]);
 });

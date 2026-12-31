@@ -78,8 +78,16 @@ export function progressLabel({ phase, day, total, left }: ReturnType<typeof pro
 	return `${m.cycle_day({ day, total })}, ${rest}`;
 }
 
+/** A dose of 0 and an empty time mean that an imported diary did not say them. */
 export function doseLabel(dose: number, unit: string, locale: string): string {
+	if (!dose) return m.dose_unstated();
 	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(dose)} ${unit}`;
+}
+
+export function planLabel(times: string[], dose: number, unit: string, locale: string): string {
+	const time = times.filter(Boolean).join(', ');
+	if (!time && !dose) return m.time_and_dose_unstated();
+	return `${time || m.time_unstated()}, ${doseLabel(dose, unit, locale)}`;
 }
 
 export const fieldLabels: Record<ImportField, () => string> = {
@@ -93,7 +101,8 @@ export const fieldLabels: Record<ImportField, () => string> = {
 	food_column: m.field_food_column,
 	episode: m.field_episode,
 	notes: m.field_notes,
-	titled_note: m.field_titled_note
+	titled_note: m.field_titled_note,
+	doses: m.field_doses
 };
 export const problemLabels: Record<Problem['reason'], () => string> = {
 	date: m.import_problem_date,
@@ -102,5 +111,6 @@ export const problemLabels: Record<Problem['reason'], () => string> = {
 	weight: m.import_problem_weight,
 	grams: m.import_problem_grams,
 	grams_without_food: m.import_problem_grams_without_food,
-	long_notes: m.import_problem_long_notes
+	long_notes: m.import_problem_long_notes,
+	medicine: m.import_problem_medicine
 };

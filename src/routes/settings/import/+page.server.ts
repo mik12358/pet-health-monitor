@@ -11,7 +11,9 @@ import {
 import { m } from '#lib/paraglide/messages.js';
 import { MAX_FILE_BYTES, readTables, type FileProblem } from '#lib/server/import/read-table.js';
 import * as imports from '#lib/server/import/save.js';
+import { planTreatments } from '#lib/server/import/treatments.js';
 import { requirePet } from '#lib/server/services/pets.js';
+import { treatments } from '#lib/server/services/treatments.js';
 import { today } from '#lib/server/today.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -79,8 +81,16 @@ export const actions: Actions = {
 		const found = await read(request);
 		if ('message' in found) return fail(400, { message: found.message });
 		const { db, pet, tables, table, index, fields, order, policy, days } = found;
+		const now = today();
 		const recorded = imports.recordedDates(db, pet.id);
 		const existing = days.filter(({ date }) => recorded.has(date)).length;
+		const todo = policy === 'skip' ? days.filter(({ date }) => !recorded.has(date)) : days;
+		const plan = planTreatments(treatments(db, pet.id), todo, days, now);
+		const known = new Map<string, { name: string; doses: number }>();
+		for (const { treatmentId, name } of plan.doses) {
+			const one = known.get(treatmentId) ?? { name, doses: 0 };
+			known.set(treatmentId, { name, doses: one.doses + 1 });
+		}
 		return {
 			preview: {
 				sheets: tables.map(({ name }) => name),
@@ -98,7 +108,15 @@ export const actions: Actions = {
 						.slice(0, 80)
 				})),
 				total: days.length,
-				toSave: policy === 'skip' ? days.length - existing : days.length,
+				toSave: todo.length,
+				newTreatments: plan.treatments.map(({ name, startDate, endDate, doses }) => ({
+					name,
+					startDate,
+					endDate,
+					doses: doses.length
+				})),
+				knownTreatments: [...known.values()],
+				daysWithoutDoses: days.filter((day) => day.doses.length && !todo.includes(day)).length,
 				existing,
 				start: days.at(0)?.date ?? '',
 				end: days.at(-1)?.date ?? '',
@@ -116,7 +134,7 @@ export const actions: Actions = {
 		const { db, pet, table, fields, fileName, days, policy } = found;
 		if (!days.length) return fail(400, { message: m.import_nothing() });
 		const mapping = Object.fromEntries(table.headers.map((header, i) => [header, fields[i]]));
-		const saved = imports.saveImport(db, pet.id, { fileName, mapping }, days, policy);
+		const saved = imports.saveImport(db, pet.id, { fileName, mapping }, days, policy, today());
 		return { done: m.import_done({ days: saved.days }) };
 	},
 	undo: async ({ request }) => {

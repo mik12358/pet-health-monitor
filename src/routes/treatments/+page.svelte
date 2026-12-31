@@ -28,8 +28,9 @@
 
 	const plan = (item: Item) =>
 		[
-			doseLabel(item.dose, item.unit, locale),
-			item.times.join(', '),
+			item.dose || item.times[0] ? doseLabel(item.dose, item.unit, locale) : null,
+			item.times.filter(Boolean).join(', ') ||
+				(item.dose ? m.time_unstated() : m.time_and_dose_unstated()),
 			item.everyDays > 1 && m.every_n_days({ days: item.everyDays })
 		]
 			.filter(Boolean)

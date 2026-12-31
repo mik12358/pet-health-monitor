@@ -79,6 +79,41 @@ it('reads the other ways to write foods', () => {
 	expect(read('no')).toEqual([]);
 });
 
+it('reads the medicines that were given', () => {
+	const read = (text: string) =>
+		i
+			.parseDoses(text)
+			?.map(({ name, slot, amount, unit, taken }) => [name, slot, amount, unit, taken]);
+	expect(read('Farmaco A; Farmaco B 08:00, 20:00 0,5 ml')).toEqual([
+		['Farmaco A', '', null, null, true],
+		['Farmaco B', '08:00', 0.5, 'ml', true],
+		['Farmaco B', '20:00', 0.5, 'ml', true]
+	]);
+	expect(read('Farmaco A 1/2 compressa ore 9:30')).toEqual([
+		['Farmaco A', '09:30', 0.5, 'compressa', true]
+	]);
+	expect(read('Omega 3; Farmaco A 08:00, saltata')).toEqual([
+		['Omega 3', '', null, null, true],
+		['Farmaco A', '08:00', null, null, false]
+	]);
+	expect(read('no')).toEqual([]);
+	expect(i.parseDoses('Farmaco A 08:30, fino al 06/01/2027')).toEqual([
+		{
+			name: 'Farmaco A',
+			slot: '08:30',
+			amount: null,
+			unit: null,
+			taken: true,
+			until: '2027-01-06'
+		}
+	]);
+	expect(read('Farmaco A fino al 99/01/2027')).toBeUndefined();
+	expect(read('x')).toBeUndefined();
+	expect(read('08:00')).toBeUndefined();
+	const t = table(['Data', 'Medicine', 'Farmaci e integratori'], ['13/01/2027', 'A', 'B']);
+	expect(i.guessFields(t)).toEqual(['date', 'doses', 'titled_note']);
+});
+
 describe('columns', () => {
 	it('that describe something in words become notes, instead of wrong numbers', () => {
 		const t = table(
@@ -161,7 +196,8 @@ describe('days', () => {
 					{ food: 'Umido', grams: 80 },
 					{ food: 'Secco', grams: 20 }
 				],
-				episodes: [{ type: 'vomit', time: null, notes: 'schiuma' }]
+				episodes: [{ type: 'vomit', time: null, notes: 'schiuma' }],
+				doses: []
 			}
 		]);
 	});

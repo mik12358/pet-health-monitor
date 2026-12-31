@@ -347,5 +347,14 @@
 	"episode_name": "Nome dell'episodio",
 	"episode_quick": "Episodi predefiniti",
 	"episode_quick_add": "Registra: {name}",
-	"episode_details": "Aggiungi i dettagli"
+	"episode_details": "Aggiungi i dettagli",
+	"field_doses": "Medicine date, come cure",
+	"import_problem_medicine": "manca il nome della medicina",
+	"dose_unstated": "dose non indicata",
+	"time_unstated": "ora non indicata",
+	"time_and_dose_unstated": "ora e dose non indicate",
+	"unstated_hint": "Il file importato non diceva l'ora o la dose. Se le aggiungi, valgono anche per le dosi già registrate. Con più orari, quelle dosi vanno al primo.",
+	"import_treatment": "{name}: nuova cura. {dates}. Dosi: {doses}.",
+	"import_treatment_known": "{name}: aggiunte alla cura che c'è già. Dosi: {doses}.",
+	"import_doses_left_out": "Giorni con medicine che resteranno fuori, perché hanno già dei dati: {days}. Se avevi già importato questo file, annulla prima quell'import. Altrimenti scegli \"Aggiungi solo quello che manca\"."
 }
