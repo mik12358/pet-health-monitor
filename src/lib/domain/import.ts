@@ -93,9 +93,8 @@ export function parseDate(cell: Cell, order: DateOrder): LocalDate | null {
 		const [a, b, year] = numbers;
 		return order === 'dmy' ? build(year, b, a) : build(year, a, b);
 	}
-	const words = /^(?:\p{L}+[ ,]+)?(\d{1,2})[ \-/]+(\p{L}{3})\p{L}*\.?[ \-/,]+(\d{2}|\d{4})$/u.exec(
-		text
-	);
+	const words =
+		/^(?:\p{L}+[ ,]+)?(\d{1,2})[°º]?[ \-/]+(\p{L}{3})\p{L}*\.?[ \-/,]+(\d{2}|\d{4})$/u.exec(text);
 	if (!words) return null;
 	const name = words[2].toLowerCase();
 	const month = Math.max(months.indexOf(name), englishMonths.indexOf(name)) + 1;
@@ -128,7 +127,9 @@ export function parseImportedWeight(cell: Cell): number | null | undefined {
 		? Number(thousands[1] + thousands[2])
 		: parseNumber(cell, 'kg|chili|g|gr|grammi');
 	if (value === null) return undefined;
-	const grams = /\d\s*(g|gr|grammi)$/i.test(text) || value >= 50 ? value : value * 1000;
+	const isKilograms = /(kg|chili)$/i.test(text);
+	const isGrams = /\d\s*(g|gr|grammi)$/i.test(text) || (value >= 50 && !isKilograms);
+	const grams = isGrams ? value : value * 1000;
 	// Numbers between the two readings, such as 35, are more likely a mistake than a weight.
 	return grams >= 50 && grams <= 30_000 ? Math.round(grams) : undefined;
 }
@@ -247,7 +248,9 @@ function parseEpisodes(text: string, type: string): ImportedDay['episodes'] {
 
 const SKIPPED = /[\s,(]+(?:saltat[ao]|non dat[ao]|skipped|missed)\)?$/i;
 const UNTIL = /[\s,(]+(?:fino al(?:l['’])?|until)\s*([\d/.-]+)\)?/i;
-const DOSE_TIMES = /(?:^|[\s,(]+)(?:(?:ore|alle|at)\s+)?(\d{1,2}:\d{2})(?!\d)\)?/gi;
+// Between two times "e" is a word to drop. Elsewhere it can be part of a name, such as "Vitamina E".
+const DOSE_TIMES =
+	/(?:^|(?<=\d:\d{2})\s+(?:ed?|and)\s+|[\s,(]+)(?:(?:ore|alle|at)\s+)?(\d{1,2}:\d{2})(?!\d)\)?/gi;
 const AMOUNT = /[\s,(]+(\d+(?:[.,]\d+)?|\d\/\d)\s*(\p{L}[^\d,;()]*)\)?$/u;
 
 /**

@@ -260,3 +260,14 @@ describe('days', () => {
 		]);
 	});
 });
+
+it('reads what people also write in a diary', () => {
+	const doses = (text: string) => i.parseDoses(text)?.map((d) => [d.name, d.slot, d.amount]);
+	expect(doses('A 8:00 e 20:00 1/2 cp')).toEqual([
+		['A', '08:00', 0.5],
+		['A', '20:00', 0.5]
+	]);
+	expect(doses('Vitamina E 08:00')).toEqual([['Vitamina E', '08:00', null]]);
+	expect(i.parseDate('1° gennaio 2027', 'dmy')).toBe('2027-01-01');
+	expect(i.parseImportedWeight('495 kg')).toBeUndefined();
+});

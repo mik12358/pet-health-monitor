@@ -81,7 +81,9 @@ export function progressLabel({ phase, day, total, left }: ReturnType<typeof pro
 /** A dose of 0 and an empty time mean that an imported diary did not say them. */
 export function doseLabel(dose: number, unit: string, locale: string): string {
 	if (!dose) return m.dose_unstated();
-	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(dose)} ${unit}`;
+	// Without a thousands separator, which a person or the import could take for a decimal one.
+	const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
+	return `${amount.format(dose)} ${unit}`;
 }
 
 export function planLabel(times: string[], dose: number, unit: string, locale: string): string {

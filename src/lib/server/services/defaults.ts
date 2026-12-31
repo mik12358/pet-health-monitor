@@ -101,11 +101,15 @@ export function addNote(db: Db, petId: string, text: string, startsOn: boolean) 
 		.get();
 }
 
+/** A form sent twice, or from an old page. Editing that version again would add a second default. */
+const isReplaced = ({ validTo }: { validTo: LocalDate | null }, today: LocalDate) =>
+	validTo !== null && validTo < today;
+
 export function editMeal(db: Db, petId: string, id: string, fields: MealFields, today: LocalDate) {
 	db.transaction((tx) => {
 		const mine = and(eq(defaultMeal.id, id), eq(defaultMeal.petId, petId));
 		const old = tx.select().from(defaultMeal).where(mine).get();
-		if (!old) return;
+		if (!old || isReplaced(old, today)) return;
 		const { id: foodId } = findOrAddFood(tx as unknown as Db, fields.food, fields.kind);
 		const values = { foodId, grams: fields.grams, moment: fields.moment };
 		// Today follows a new time also where the meal is recorded already.
@@ -140,7 +144,7 @@ export function editNote(db: Db, petId: string, id: string, text: string, today:
 	db.transaction((tx) => {
 		const mine = and(eq(defaultNote.id, id), eq(defaultNote.petId, petId));
 		const old = tx.select().from(defaultNote).where(mine).get();
-		if (!old) return;
+		if (!old || isReplaced(old, today)) return;
 		if (old.validFrom === today) {
 			tx.update(defaultNote).set({ text }).where(mine).run();
 			return;

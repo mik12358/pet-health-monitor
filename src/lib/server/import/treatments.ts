@@ -82,11 +82,13 @@ export function planTreatments(
 		const lastInFile = inFile[inFile.length - 1].date;
 		return groups.map((group, i): NewTreatment => {
 			const last = group[group.length - 1].date;
-			// A planned end counts, but never past the start of a treatment in the app.
+			// A planned end counts, but never past the start of the treatment that follows.
 			const isLatest = i === groups.length - 1 && daysBetween(last, lastInFile) <= PAUSE;
 			const planned = (isLatest ? inFile : group).findLast((dose) => dose.until)?.until;
-			const next = mine
-				.map((t) => t.startDate)
+			const next = [
+				...mine.map((t) => t.startDate),
+				...groups.slice(i + 1).map(([one]) => one.date)
+			]
 				.filter((start) => start > last)
 				.sort()[0];
 			const end = planned && next && planned >= next ? addDays(next, -1) : planned;

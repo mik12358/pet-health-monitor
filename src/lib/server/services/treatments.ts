@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 import { daysBetween, plannedTimes, progress, scheduleOn } from '#lib/domain/cycle.js';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
 import type { Db } from '../db/connect.js';
@@ -208,6 +208,24 @@ function completePlan(
 	}
 }
 
+/**
+ * Doses recorded from `today` on follow a new time, as meals do. Otherwise the new time would be
+ * suggested too, and count as a second dose when the day ends. With more or fewer times than before
+ * nobody can tell which is which, so the doses stay where they are.
+ */
+function moveDoses(db: Db, treatmentId: string, from: string[], to: string[], today: LocalDate) {
+	if (from.length !== to.length) return;
+	const mine = and(eq(doseLog.treatmentId, treatmentId), gte(doseLog.date, today));
+	const doses = db.select().from(doseLog).where(mine).all();
+	const moved = doses.flatMap((dose) => {
+		const slot = to[from.indexOf(dose.slot)];
+		return slot && slot !== dose.slot ? [{ ...dose, slot }] : [];
+	});
+	// All out before any goes back, because two times can swap places.
+	for (const { id } of moved) db.delete(doseLog).where(eq(doseLog.id, id)).run();
+	for (const dose of moved) db.insert(doseLog).values(dose).onConflictDoNothing().run();
+}
+
 export function saveTreatment(
 	db: Db,
 	petId: string,
@@ -245,6 +263,7 @@ export function saveTreatment(
 			latest.everyDays === everyDays &&
 			latest.times.join() === times.join();
 		if (unchanged) return id;
+		moveDoses(inside, id, latest.times, times, today);
 		// With nothing recorded there is no past to protect, so the plan itself is corrected.
 		if (old.doses.length === 0 || latest.validFrom >= today) {
 			tx.update(treatmentSchedule)

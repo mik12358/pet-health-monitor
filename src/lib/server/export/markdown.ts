@@ -100,15 +100,24 @@ export function profileLines(db: Db, pet: Pet, today: LocalDate, show = asStored
 	return lines;
 }
 
-/** The treatments in force during the period: name, plan, first and last day, notes. */
-export function treatmentPlans(db: Db, pet: Pet, { start, end }: Period, show = asStored) {
-	const inPeriod = treatments(db, pet.id).filter(
-		(t) => t.startDate <= end && (!t.endDate || t.endDate >= start)
+/** The treatments in force during any of the periods: name, plan, first and last day, notes. */
+export function treatmentPlans(
+	db: Db,
+	pet: Pet,
+	periods: Pick<Period, 'start' | 'end'>[],
+	show = asStored
+) {
+	const inPeriod = treatments(db, pet.id).filter((t) =>
+		periods.some(({ start, end }) => t.startDate <= end && (!t.endDate || t.endDate >= start))
 	);
 	return inPeriod.map((t) => {
-		// Every version of the plan that was in force during the period.
-		const versions = t.schedules.filter(
-			(s, i) => s.validFrom <= end && (!t.schedules[i + 1] || t.schedules[i + 1].validFrom > start)
+		// Every version of the plan that was in force then. The first also holds for earlier days.
+		const versions = t.schedules.filter((s, i) =>
+			periods.some(
+				({ start, end }) =>
+					(i === 0 || s.validFrom <= end) &&
+					(!t.schedules[i + 1] || t.schedules[i + 1].validFrom > start)
+			)
 		);
 		const plans = versions.map((s, i) =>
 			[
@@ -132,15 +141,17 @@ export function treatmentPlans(db: Db, pet: Pet, { start, end }: Period, show = 
 }
 
 function treatmentTable(db: Db, pet: Pet, period: Period) {
-	const rows = treatmentPlans(db, pet, period).map(({ treatment, name, plan, from, to, notes }) => {
-		const { taken, skipped, missing } = countDoses(
-			treatment,
-			period.start,
-			period.end,
-			period.today
-		);
-		return [name, plan, from, to, taken, skipped, missing, notes];
-	});
+	const rows = treatmentPlans(db, pet, [period]).map(
+		({ treatment, name, plan, from, to, notes }) => {
+			const { taken, skipped, missing } = countDoses(
+				treatment,
+				period.start,
+				period.end,
+				period.today
+			);
+			return [name, plan, from, to, taken, skipped, missing, notes];
+		}
+	);
 	if (!rows.length) return '';
 	const titles = [
 		m.md_medicine(),

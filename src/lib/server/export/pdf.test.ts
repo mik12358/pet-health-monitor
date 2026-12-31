@@ -120,3 +120,17 @@ it('accepts only months that hold something', () => {
 		language: 'en'
 	});
 });
+
+it('says every dose that was in force in the chosen months, and before the first edit', () => {
+	const plan = { name: 'Farmaco C', kind: 'medicine', unit: 'UI', times: ['08:00'] } as const;
+	const more = { ...plan, times: ['08:00'], everyDays: 1, endDate: null, notes: null };
+	const add = { ...more, dose: 1500, startDate: '2027-01-10' };
+	const id = treatments.saveTreatment(db, pet.id, null, add, today)!;
+	treatments.setDose(db, pet.id, '2027-01-12', id, '08:00', true);
+	const edited = { ...add, dose: 2, startDate: '2026-12-20' };
+	treatments.saveTreatment(db, pet.id, id, edited, '2027-01-15');
+	const plans = (months: string[]) => JSON.stringify(report(db, pet, months, today).content);
+	expect(plans(['2027-01', '2027-02'])).toMatch(/1500 UI alle 08:00; dal [^"]+ 2 UI alle 08:00/);
+	expect(plans(['2027-02'])).not.toContain('1500 UI alle');
+	expect(plans(['2026-12'])).toContain('1500 UI alle');
+});

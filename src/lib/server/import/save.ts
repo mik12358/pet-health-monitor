@@ -15,7 +15,7 @@ import {
 	treatment,
 	treatmentSchedule
 } from '../db/schema.js';
-import { findOrAddFood } from '../services/defaults.js';
+import { findOrAddFood, mealsOn } from '../services/defaults.js';
 import { findOrAddMedication, listMedications, treatments } from '../services/treatments.js';
 import { planTreatments, type NewDose } from './treatments.js';
 
@@ -133,6 +133,13 @@ export function saveImport(
 				item.meals.length > 0 && (policy === 'replace' || !meals.some((one) => one.given));
 			const mealsRemoved = useMeals && policy === 'replace' ? meals : [];
 			for (const { id } of mealsRemoved) tx.delete(meal).where(eq(meal.id, id)).run();
+			// In a day that is not over the usual meals are still suggested. The file says what was
+			// eaten, so they must not be added to it when the day ends.
+			const kept = new Set(mealsRemoved.length ? [] : meals.map((one) => one.defaultMealId));
+			const notGiven =
+				useMeals && !created && !row?.confirmedAt
+					? mealsOn(inside, petId, date).filter((one) => one.startsOn && !kept.has(one.id))
+					: [];
 
 			const episodes = tx
 				.select()
@@ -151,11 +158,23 @@ export function saveImport(
 				after,
 				mealsRemoved,
 				episodesRemoved,
-				mealsAdded: (useMeals ? item.meals : []).map(
-					(one) =>
+				mealsAdded: [
+					...(useMeals ? item.meals : []).map((one) => ({
+						foodId: foodId(one.food),
+						gramsOffered: one.grams
+					})),
+					...notGiven.map((one) => ({
+						foodId: one.foodId,
+						gramsOffered: one.grams,
+						moment: one.moment,
+						defaultMealId: one.id,
+						given: false
+					}))
+				].map(
+					(values) =>
 						tx
 							.insert(meal)
-							.values({ petId, date, foodId: foodId(one.food), gramsOffered: one.grams })
+							.values({ petId, date, ...values })
 							.returning()
 							.get().id
 				),
@@ -267,10 +286,30 @@ export function lastImport(db: Db, petId: string) {
 		.get();
 }
 
+/** Whether a day has a meal, a note, an episode or a dose of its own. */
+function holdsItems(db: Db, petId: string, date: LocalDate) {
+	const found = [meal, dayNote, episode].some((table) =>
+		db
+			.select({ date: table.date })
+			.from(table)
+			.where(and(eq(table.petId, petId), eq(table.date, date)))
+			.limit(1)
+			.get()
+	);
+	if (found) return true;
+	const dose = db
+		.select({ id: doseLog.id })
+		.from(doseLog)
+		.innerJoin(treatment, eq(treatment.id, doseLog.treatmentId))
+		.where(and(eq(treatment.petId, petId), eq(doseLog.date, date)));
+	return !!dose.limit(1).get();
+}
+
 /** Puts days back as they were. A value changed by hand after the import stays. */
 export function undoImport(db: Db, petId: string, id: string) {
 	return db.transaction((tx) => {
-		const batch = lastImport(tx as unknown as Db, petId);
+		const inside = tx as unknown as Db;
+		const batch = lastImport(inside, petId);
 		if (batch?.id !== id) return false;
 		const {
 			days,
@@ -317,7 +356,9 @@ export function undoImport(db: Db, petId: string, id: string) {
 				restored.poopCount === null &&
 				restored.weightGrams === null &&
 				restored.notes === null;
-			if (change.created && isEmpty) tx.delete(day).where(thisDay).run();
+			// What was added by hand since then keeps its day.
+			if (change.created && isEmpty && !holdsItems(inside, petId, date))
+				tx.delete(day).where(thisDay).run();
 			else
 				tx.update(day)
 					.set({ ...restored, importBatchId: null })

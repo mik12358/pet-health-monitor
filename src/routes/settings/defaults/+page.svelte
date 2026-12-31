@@ -14,6 +14,13 @@
 	type Meal = PageProps['data']['meals'][number];
 	type Note = PageProps['data']['notes'][number];
 	let editing = $state<string>(); // the id of an item, or "meal", "note" or "episode" for a new one
+	/** The answer to an earlier form. It no longer matters once another one is opened. */
+	let old = $state.raw<PageProps['form']>();
+	const message = $derived(form === old ? undefined : form?.message);
+	function open(key?: string) {
+		editing = key;
+		old = form;
+	}
 	const unused = $derived(
 		Object.entries(episodeLabels).filter(
 			([type]) => type !== 'other' && !data.episodes.some((one) => one.type === type)
@@ -57,7 +64,7 @@
 		{#if editing === 'meal'}
 			{@render mealForm()}
 		{:else}
-			<button class="button-quiet mt-2 -ml-3" onclick={() => (editing = 'meal')}>
+			<button class="button-quiet mt-2 -ml-3" onclick={() => open('meal')}>
 				{m.add()}: {m.food().toLowerCase()}
 			</button>
 		{/if}
@@ -80,7 +87,7 @@
 		{#if editing === 'note'}
 			{@render noteForm()}
 		{:else}
-			<button class="button-quiet mt-2 -ml-3" onclick={() => (editing = 'note')}>
+			<button class="button-quiet mt-2 -ml-3" onclick={() => open('note')}>
 				{m.add()}: {m.notes().toLowerCase()}
 			</button>
 		{/if}
@@ -104,7 +111,7 @@
 		{#if editing === 'episode'}
 			{@render episodeForm()}
 		{:else}
-			<button class="button-quiet mt-2 -ml-3" onclick={() => (editing = 'episode')}>
+			<button class="button-quiet mt-2 -ml-3" onclick={() => open('episode')}>
 				{m.add()}: {m.episodes().toLowerCase()}
 			</button>
 		{/if}
@@ -121,7 +128,7 @@
 		<button
 			class="flex-1 cursor-pointer py-2 text-left"
 			aria-label="{m.edit()}: {name} {detail}"
-			onclick={() => (editing = item.id)}
+			onclick={() => open(item.id)}
 		>
 			<span class="block font-semibold">{name}</span>
 			{#if detail}<span class="block text-sm text-muted">{detail}</span>{/if}
@@ -132,10 +139,10 @@
 
 {#snippet buttons(kind: 'meal' | 'note', id?: string)}
 	<input type="hidden" name="id" value={id ?? ''} />
-	<FormMessage message={form?.message} />
+	<FormMessage {message} />
 	<div class="flex gap-2">
 		<button class="button">{m.save()}</button>
-		<button type="button" class="button-quiet" onclick={() => (editing = undefined)}>
+		<button type="button" class="button-quiet" onclick={() => open()}>
 			{m.cancel()}
 		</button>
 		{#if id}
