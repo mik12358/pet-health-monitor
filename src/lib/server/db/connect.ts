@@ -5,6 +5,8 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import * as schema from './schema.js';
 
+export type Db = ReturnType<typeof connect>['db'];
+
 type Journal = { entries: { when: number }[] };
 
 /** Opens the database in `dataDir`, creating it if needed, and applies pending migrations. */

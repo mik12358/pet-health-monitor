@@ -13,6 +13,9 @@ services:
       # Only Caddy can reach the app, so these headers can be trusted.
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      ADDRESS_HEADER: x-forwarded-for
+      XFF_DEPTH: '1'
+      BODY_SIZE_LIMIT: 12M
     volumes:
       - data:/data
 

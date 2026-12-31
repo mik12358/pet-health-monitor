@@ -4,7 +4,7 @@
 	import Navigation from '#lib/components/Navigation.svelte';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
 </script>
 
 <svelte:head>
@@ -16,5 +16,5 @@
 	<main class="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-8 lg:max-w-6xl lg:px-10 lg:pt-10">
 		{@render children()}
 	</main>
-	<Navigation />
+	{#if data.user}<Navigation />{/if}
 </div>

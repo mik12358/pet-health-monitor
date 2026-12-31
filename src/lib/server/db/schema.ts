@@ -128,9 +128,15 @@ export const meal = sqliteTable(
 			.references(() => food.id),
 		gramsOffered: real('grams_offered'),
 		gramsEaten: real('grams_eaten'),
-		moment: text('moment')
+		moment: text('moment'),
+		defaultMealId: text('default_meal_id').references(() => defaultMeal.id),
+		// False records that a default meal was explicitly not given that day.
+		given: integer('given', { mode: 'boolean' }).notNull().default(true)
 	},
-	(t) => [index('meal_pet_date').on(t.petId, t.date)]
+	(t) => [
+		index('meal_pet_date').on(t.petId, t.date),
+		uniqueIndex('meal_once_per_default').on(t.petId, t.date, t.defaultMealId)
+	]
 );
 
 export const medication = sqliteTable('medication', {
@@ -192,3 +198,87 @@ export const episode = sqliteTable(
 	},
 	(t) => [index('episode_pet_date').on(t.petId, t.date)]
 );
+
+// The text is copied, so that editing a default note leaves past days as they were.
+export const dayNote = sqliteTable(
+	'day_note',
+	{
+		petId: petRef(),
+		date: text('date').notNull(),
+		defaultNoteId: text('default_note_id')
+			.notNull()
+			.references(() => defaultNote.id),
+		text: text('text').notNull(),
+		present: integer('present', { mode: 'boolean' }).notNull()
+	},
+	(t) => [primaryKey({ columns: [t.petId, t.date, t.defaultNoteId] })]
+);
+
+/** Operations already applied to a counter, so that a retry after a network error counts once. */
+export const counterOperation = sqliteTable('counter_operation', {
+	id: text('id').primaryKey(),
+	createdAt: createdAt()
+});
+
+// The tables below follow the names and fields that Better Auth expects.
+const instant = (name: string) => integer(name, { mode: 'timestamp_ms' });
+
+export const user = sqliteTable('user', {
+	id: text('id').primaryKey(),
+	name: text('name').notNull(),
+	email: text('email').notNull().unique(),
+	emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+	image: text('image'),
+	username: text('username').unique(),
+	displayUsername: text('display_username'),
+	createdAt: createdAt(),
+	updatedAt: instant('updated_at').notNull()
+});
+
+export const session = sqliteTable(
+	'session',
+	{
+		id: text('id').primaryKey(),
+		token: text('token').notNull().unique(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		expiresAt: instant('expires_at').notNull(),
+		ipAddress: text('ip_address'),
+		userAgent: text('user_agent'),
+		createdAt: createdAt(),
+		updatedAt: instant('updated_at').notNull()
+	},
+	(t) => [index('session_user').on(t.userId)]
+);
+
+export const account = sqliteTable(
+	'account',
+	{
+		id: text('id').primaryKey(),
+		accountId: text('account_id').notNull(),
+		providerId: text('provider_id').notNull(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		accessToken: text('access_token'),
+		refreshToken: text('refresh_token'),
+		idToken: text('id_token'),
+		accessTokenExpiresAt: instant('access_token_expires_at'),
+		refreshTokenExpiresAt: instant('refresh_token_expires_at'),
+		scope: text('scope'),
+		password: text('password'),
+		createdAt: createdAt(),
+		updatedAt: instant('updated_at').notNull()
+	},
+	(t) => [index('account_user').on(t.userId)]
+);
+
+export const verification = sqliteTable('verification', {
+	id: text('id').primaryKey(),
+	identifier: text('identifier').notNull(),
+	value: text('value').notNull(),
+	expiresAt: instant('expires_at').notNull(),
+	createdAt: createdAt(),
+	updatedAt: instant('updated_at').notNull()
+});

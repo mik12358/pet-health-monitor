@@ -1,13 +1,16 @@
-import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { redirect } from '@sveltejs/kit';
+import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
+import { resolve as path } from '$app/paths';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { getUser, hasUsers } from '#lib/server/auth.js';
 import { openDatabase } from '#lib/server/db/index.js';
 
 export const init: ServerInit = () => {
 	openDatabase();
 };
 
-export const handle: Handle = ({ event, resolve }) =>
+const language: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) =>
 		resolve(
 			{ ...event, request },
@@ -19,3 +22,25 @@ export const handle: Handle = ({ event, resolve }) =>
 			}
 		)
 	);
+
+const open = new Set(['/login', '/setup', '/healthz']);
+
+/** Everything needs a signed-in user, except the pages listed above. */
+const access: Handle = async ({ event, resolve }) => {
+	event.locals.user = null;
+	const route = event.route.id;
+	if (route === '/healthz') return resolve(event);
+
+	event.locals.user = await getUser(event);
+	if (!event.locals.user && !(route && open.has(route))) {
+		if (event.url.pathname.startsWith('/api/')) return new Response(null, { status: 401 });
+		redirect(303, hasUsers(openDatabase().db) ? path('/login') : path('/setup'));
+	}
+	const response = await resolve(event);
+	response.headers.set('x-frame-options', 'DENY');
+	response.headers.set('x-content-type-options', 'nosniff');
+	response.headers.set('referrer-policy', 'same-origin');
+	return response;
+};
+
+export const handle = sequence(language, access);

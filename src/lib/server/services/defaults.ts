@@ -1,0 +1,174 @@
+import { and, asc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { addDays, type LocalDate } from '#lib/domain/dates.js';
+import type { Db } from '../db/connect.js';
+import { dayNote, defaultMeal, defaultNote, food, meal } from '../db/schema.js';
+
+// A new default applies to past days too, so that they can be filled in with it.
+// An edited one starts today, and the old version keeps the days before.
+const ALWAYS = '2000-01-01';
+
+type FoodKind = typeof food.$inferSelect.kind;
+export type MealFields = {
+	food: string;
+	kind: FoodKind;
+	grams: number;
+	moment: string | null;
+};
+
+/** Finds a food by name, whatever its capitals, or adds it. */
+export function findOrAddFood(db: Db, name: string, kind: FoodKind) {
+	const known = db
+		.select()
+		.from(food)
+		.all()
+		.find((f) => f.name.toLowerCase() === name.toLowerCase());
+	return known ?? db.insert(food).values({ name, kind }).returning().get();
+}
+
+export function listFoods(db: Db) {
+	return db.select().from(food).where(eq(food.archived, false)).orderBy(asc(food.name)).all();
+}
+
+const momentOrder = sql`case ${defaultMeal.moment} when 'morning' then 0 when 'midday' then 1 when 'snack' then 2 when 'evening' then 3 else 4 end`;
+
+export function mealsOn(db: Db, petId: string, date: LocalDate) {
+	return db
+		.select({
+			id: defaultMeal.id,
+			foodId: food.id,
+			food: food.name,
+			kind: food.kind,
+			grams: defaultMeal.grams,
+			moment: defaultMeal.moment,
+			startsOn: defaultMeal.startsOn
+		})
+		.from(defaultMeal)
+		.innerJoin(food, eq(food.id, defaultMeal.foodId))
+		.where(
+			and(
+				eq(defaultMeal.petId, petId),
+				lte(defaultMeal.validFrom, date),
+				or(isNull(defaultMeal.validTo), gte(defaultMeal.validTo, date))
+			)
+		)
+		.orderBy(momentOrder, asc(food.name), asc(defaultMeal.id))
+		.all();
+}
+
+export function notesOn(db: Db, petId: string, date: LocalDate) {
+	return db
+		.select({ id: defaultNote.id, text: defaultNote.text, startsOn: defaultNote.startsOn })
+		.from(defaultNote)
+		.where(
+			and(
+				eq(defaultNote.petId, petId),
+				lte(defaultNote.validFrom, date),
+				or(isNull(defaultNote.validTo), gte(defaultNote.validTo, date))
+			)
+		)
+		.orderBy(asc(defaultNote.text), asc(defaultNote.id))
+		.all();
+}
+
+export function addMeal(db: Db, petId: string, fields: MealFields & { startsOn: boolean }) {
+	const { id: foodId } = findOrAddFood(db, fields.food, fields.kind);
+	const { grams, moment, startsOn } = fields;
+	return db
+		.insert(defaultMeal)
+		.values({ petId, foodId, grams, moment, startsOn, validFrom: ALWAYS })
+		.returning()
+		.get();
+}
+
+export function addNote(db: Db, petId: string, text: string, startsOn: boolean) {
+	return db
+		.insert(defaultNote)
+		.values({ petId, text, startsOn, validFrom: ALWAYS })
+		.returning()
+		.get();
+}
+
+export function editMeal(db: Db, petId: string, id: string, fields: MealFields, today: LocalDate) {
+	db.transaction((tx) => {
+		const mine = and(eq(defaultMeal.id, id), eq(defaultMeal.petId, petId));
+		const old = tx.select().from(defaultMeal).where(mine).get();
+		if (!old) return;
+		const { id: foodId } = findOrAddFood(tx as unknown as Db, fields.food, fields.kind);
+		const values = { foodId, grams: fields.grams, moment: fields.moment };
+		if (old.validFrom === today) {
+			tx.update(defaultMeal).set(values).where(mine).run();
+			return;
+		}
+		tx.update(defaultMeal)
+			.set({ validTo: addDays(today, -1) })
+			.where(mine)
+			.run();
+		const next = tx
+			.insert(defaultMeal)
+			.values({ petId, ...values, startsOn: old.startsOn, validFrom: today })
+			.returning()
+			.get();
+		// What is already recorded today now belongs to the new version.
+		tx.update(meal)
+			.set({ defaultMealId: next.id })
+			.where(and(eq(meal.defaultMealId, id), gte(meal.date, today)))
+			.run();
+	});
+}
+
+export function editNote(db: Db, petId: string, id: string, text: string, today: LocalDate) {
+	db.transaction((tx) => {
+		const mine = and(eq(defaultNote.id, id), eq(defaultNote.petId, petId));
+		const old = tx.select().from(defaultNote).where(mine).get();
+		if (!old) return;
+		if (old.validFrom === today) {
+			tx.update(defaultNote).set({ text }).where(mine).run();
+			return;
+		}
+		tx.update(defaultNote)
+			.set({ validTo: addDays(today, -1) })
+			.where(mine)
+			.run();
+		const next = tx
+			.insert(defaultNote)
+			.values({ petId, text, startsOn: old.startsOn, validFrom: today })
+			.returning()
+			.get();
+		tx.update(dayNote)
+			.set({ defaultNoteId: next.id })
+			.where(and(eq(dayNote.defaultNoteId, id), gte(dayNote.date, today)))
+			.run();
+	});
+}
+
+const tables = { meal: defaultMeal, note: defaultNote };
+export type DefaultKind = keyof typeof tables;
+
+export function setStartsOn(
+	db: Db,
+	petId: string,
+	kind: DefaultKind,
+	id: string,
+	startsOn: boolean
+) {
+	const table = tables[kind];
+	db.update(table)
+		.set({ startsOn })
+		.where(and(eq(table.id, id), eq(table.petId, petId)))
+		.run();
+}
+
+/** Stops proposing a default from today on. Days already recorded keep it. */
+export function removeDefault(
+	db: Db,
+	petId: string,
+	kind: DefaultKind,
+	id: string,
+	today: LocalDate
+) {
+	const table = tables[kind];
+	db.update(table)
+		.set({ validTo: addDays(today, -1) })
+		.where(and(eq(table.id, id), eq(table.petId, petId)))
+		.run();
+}

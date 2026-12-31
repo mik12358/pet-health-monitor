@@ -1,16 +1,33 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import Icon from '#lib/components/Icon.svelte';
 	import { version } from '../../../package.json';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, locales, setLocale } from '#lib/paraglide/runtime.js';
 
+	const links = [
+		{ href: resolve('/settings/profile'), label: m.profile },
+		{ href: resolve('/settings/defaults'), label: m.defaults },
+		{ href: resolve('/settings/account'), label: m.account }
+	];
 	const names = { it: m.language_it, en: m.language_en };
 </script>
 
 <svelte:head><title>{m.nav_settings()} · {m.app_name()}</title></svelte:head>
 
-<h1 class="text-3xl font-extrabold">{m.nav_settings()}</h1>
+<h1 class="title">{m.nav_settings()}</h1>
 
-<fieldset class="mt-6 max-w-md">
+<ul class="mt-4 max-w-md">
+	{#each links as link (link.href)}
+		<li class="border-b border-line">
+			<a href={link.href} class="flex min-h-14 items-center justify-between text-lg font-semibold">
+				{link.label()}<Icon name="right" />
+			</a>
+		</li>
+	{/each}
+</ul>
+
+<fieldset class="mt-8 max-w-md">
 	<legend class="text-lg font-bold">{m.language()}</legend>
 	<div class="mt-3 flex gap-1 rounded-2xl bg-soft p-1">
 		{#each locales as locale (locale)}
@@ -30,4 +47,7 @@
 		{/each}
 	</div>
 </fieldset>
+<form method="POST" action="?/signOut" class="mt-8">
+	<button class="chip">{m.sign_out()}</button>
+</form>
 <p class="mt-8 text-sm text-muted">{m.version({ version })}</p>

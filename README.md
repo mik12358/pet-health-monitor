@@ -2,9 +2,7 @@
 
 Diario quotidiano della salute del gatto: pasti, medicine, pipì, cacche, peso, note ed episodi. App web in italiano e inglese, pensata per il telefono e comoda anche da PC.
 
-**Stato: fase 0.** Struttura, lingue, database e Docker sono pronti. L'inserimento dei dati arriva con la fase 1.
-
-> L'accesso con password arriva con la fase 1. Fino ad allora non aprire le porte dell'app a internet.
+**Stato: fase 1.** Si possono registrare le giornate. Medicine, cure, import, export e grafici arrivano con le fasi successive.
 
 ## Avvio su Debian
 
@@ -18,6 +16,25 @@ docker compose up -d --build
 - `http://<indirizzo-del-server>:8080` funziona subito.
 - `https://<APP_HOST>:8443` serve per installare l'app sul telefono. `APP_HOST` deve essere il nome o l'IP che scrivi nel browser.
 
+### Primo utente
+
+Al primo avvio l'app chiede di creare il primo utente: fallo subito, perché chi apre la pagina per primo sceglie la password. Gli altri si aggiungono da **Altro → Utenti e password**.
+
+Se apri una porta a internet, apri solo quella HTTPS e solo dopo aver creato il primo utente.
+
+Password dimenticata? Questo comando ne crea una nuova:
+
+```sh
+docker compose exec app node scripts/reset-password.js <nome-utente>
+```
+
+### Aggiornamento
+
+```sh
+git pull
+docker compose up -d --build
+```
+
 ### Certificato HTTPS sui dispositivi
 
 Caddy crea un certificato valido solo per la tua rete. Esportalo e installalo una volta su ogni dispositivo:
@@ -30,7 +47,7 @@ Installa solo questo file, `root.crt`. Le chiavi private restano nel volume `cad
 
 ## Dati
 
-Il database è nel volume `data`. Prima di ogni aggiornamento della sua struttura l'app ne salva una copia in `/data/backups`. `docker compose down -v` cancella tutti i dati.
+Database e foto sono nel volume `data`. Prima di ogni aggiornamento della sua struttura l'app ne salva una copia in `/data/backups`. `docker compose down -v` cancella tutti i dati.
 
 ## Sviluppo
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Icon from './Icon.svelte';
 	import cat from '#lib/assets/favicon.svg';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -24,7 +25,8 @@
 		{ href: resolve('/settings'), label: m.nav_settings, icon: 'settings' }
 	] as const;
 
-	const isCurrent = (href: string) => page.url.pathname === href;
+	const isCurrent = (href: string) =>
+		href === resolve('/') ? page.url.pathname === href : page.url.pathname.startsWith(href);
 </script>
 
 <nav
@@ -46,28 +48,7 @@
 					: 'font-medium text-muted lg:hover:text-ink'
 			]}
 		>
-			<svg
-				aria-hidden="true"
-				class="size-5.5"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.8"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			>
-				{#if item.icon === 'today'}<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
-				{:else if item.icon === 'history'}<path d="M4 6h16M4 12h16M4 18h10" />
-				{:else if item.icon === 'charts'}<path d="M4 20V11M10 20V4M16 20v-7M21 20H3" />
-				{:else if item.icon === 'treatments'}<path
-						d="M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7zM8.5 8.5l7 7"
-					/>
-				{:else}<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle
-						cx="8"
-						cy="17"
-						r="2"
-					/>{/if}
-			</svg>
+			<Icon name={item.icon} class="size-5.5" />
 			{item.label()}
 		</a>
 	{/each}

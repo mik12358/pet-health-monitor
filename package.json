@@ -1,6 +1,6 @@
 {
 	"name": "pet-health-monitor",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -48,8 +48,10 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"better-auth": "^1.7.32",
 		"better-sqlite3": "^13.2.0",
-		"drizzle-orm": "^0.45.4"
+		"drizzle-orm": "^0.45.4",
+		"zod": "^4.6.7"
 	},
 	"engines": {
 		"node": ">=22.17"
