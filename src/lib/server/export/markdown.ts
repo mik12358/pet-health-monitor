@@ -19,19 +19,24 @@ import { countDoses, treatments } from '../services/treatments.js';
 
 export const sections = ['profile', 'treatments', 'summary', 'diary'] as const;
 export type Section = (typeof sections)[number];
-type Period = { start: LocalDate; end: LocalDate; today: LocalDate };
+export type Period = { start: LocalDate; end: LocalDate; today: LocalDate };
+
+/** How a date is written. The text keeps the stored form, which has one meaning only. */
+type Show = (date: LocalDate) => string;
+const asStored: Show = (date) => date;
 
 const MISSING = 'n.r.';
 
-/** Text written by a person, on one line and without breaking a table. */
-const clean = (text: string) =>
-	text
-		.replace(/\s*\n\s*/g, ' / ')
-		.replaceAll('|', '\\|')
-		.trim();
+/** Text written by a person, on one line. */
+export const clean = (text: string) => text.replace(/\s*\n\s*/g, ' / ').trim();
+/** Keeps a bar in a text from ending a table cell. */
+const escape = (text: string | number) => String(text).replaceAll('|', '\\|');
 const table = (titles: string[], rows: (string | number)[][]) =>
-	[titles, titles.map(() => '---'), ...rows].map((cells) => `| ${cells.join(' | ')} |`).join('\n');
-const number = (value: number) =>
+	[titles, titles.map(() => '---'), ...rows.map((cells) => cells.map(escape))]
+		.map((cells) => `| ${cells.join(' | ')} |`)
+		.join('\n');
+const list = (lines: string[]) => lines.map((line) => `- ${escape(line)}`).join('\n');
+export const number = (value: number) =>
 	new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, useGrouping: false }).format(
 		value
 	);
@@ -44,9 +49,9 @@ export function toMarkdown(db: Db, pet: Pet, period: Period, wanted: readonly Se
 	const { start, end, today } = period;
 	const days = recordedDays(db, pet.id, start, end);
 	const write: Record<Section, () => string> = {
-		profile: () => profile(db, pet, today),
+		profile: () => list(profileLines(db, pet, today)),
 		treatments: () => treatmentTable(db, pet, period),
-		summary: () => summary(days, period),
+		summary: () => list(summaryLines(days, period)),
 		diary: () => diary(days, period)
 	};
 	const titles: Record<Section, () => string> = {
@@ -62,7 +67,7 @@ export function toMarkdown(db: Db, pet: Pet, period: Period, wanted: readonly Se
 		m.md_source()
 	].join('\n');
 	return [
-		`# ${m.md_title({ name: clean(pet.name) })}`,
+		`# ${m.md_title({ name: escape(clean(pet.name)) })}`,
 		intro,
 		...sections
 			.filter((section) => wanted.includes(section))
@@ -72,10 +77,10 @@ export function toMarkdown(db: Db, pet: Pet, period: Period, wanted: readonly Se
 		.concat('\n');
 }
 
-function profile(db: Db, pet: Pet, today: LocalDate) {
+export function profileLines(db: Db, pet: Pet, today: LocalDate, show = asStored) {
 	const lines: string[] = [];
 	if (pet.birthDate) {
-		const values = { date: pet.birthDate, age: ageLabel(pet.birthDate, today) };
+		const values = { date: show(pet.birthDate), age: ageLabel(pet.birthDate, today) };
 		lines.push(pet.birthDateEstimated ? m.md_born_estimated(values) : m.md_born(values));
 	}
 	if (pet.breed) lines.push(`${m.breed()}: ${clean(pet.breed)}`);
@@ -85,29 +90,29 @@ function profile(db: Db, pet: Pet, today: LocalDate) {
 	for (const item of listConditions(db, pet.id)) {
 		const details = [
 			statusLabels[item.status]().toLowerCase(),
-			item.diagnosedOn && m.md_diagnosed({ date: item.diagnosedOn }),
+			item.diagnosedOn && m.md_diagnosed({ date: show(item.diagnosedOn) }),
 			item.notes && clean(item.notes)
 		];
 		lines.push(
 			`${m.condition_name()}: ${clean(item.name)} (${details.filter(Boolean).join(', ')})`
 		);
 	}
-	return lines.map((line) => `- ${line}`).join('\n');
+	return lines;
 }
 
-function treatmentTable(db: Db, pet: Pet, { start, end, today }: Period) {
+/** The treatments in force during the period: name, plan, first and last day, notes. */
+export function treatmentPlans(db: Db, pet: Pet, { start, end }: Period, show = asStored) {
 	const inPeriod = treatments(db, pet.id).filter(
 		(t) => t.startDate <= end && (!t.endDate || t.endDate >= start)
 	);
-	if (!inPeriod.length) return '';
-	const rows = inPeriod.map((t) => {
+	return inPeriod.map((t) => {
 		// Every version of the plan that was in force during the period.
 		const versions = t.schedules.filter(
 			(s, i) => s.validFrom <= end && (!t.schedules[i + 1] || t.schedules[i + 1].validFrom > start)
 		);
 		const plans = versions.map((s, i) =>
 			[
-				i > 0 && m.md_from({ date: s.validFrom }),
+				i > 0 && m.md_from({ date: show(s.validFrom) }),
 				doseLabel(s.dose, clean(t.unit), getLocale()),
 				s.times[0] ? m.md_times({ times: s.times.join(', ') }) : m.time_unstated(),
 				s.everyDays > 1 && m.every_n_days({ days: s.everyDays })
@@ -115,18 +120,28 @@ function treatmentTable(db: Db, pet: Pet, { start, end, today }: Period) {
 				.filter(Boolean)
 				.join(' ')
 		);
-		const { taken, skipped, missing } = countDoses(t, start, end, today);
-		return [
-			clean(t.name),
-			plans.join('; '),
-			t.startDate,
-			t.endDate ?? m.md_ongoing(),
-			taken,
-			skipped,
-			missing,
-			clean(t.notes ?? '')
-		];
+		return {
+			treatment: t,
+			name: clean(t.name),
+			plan: plans.join('; '),
+			from: show(t.startDate),
+			to: t.endDate ? show(t.endDate) : m.md_ongoing(),
+			notes: clean(t.notes ?? '')
+		};
 	});
+}
+
+function treatmentTable(db: Db, pet: Pet, period: Period) {
+	const rows = treatmentPlans(db, pet, period).map(({ treatment, name, plan, from, to, notes }) => {
+		const { taken, skipped, missing } = countDoses(
+			treatment,
+			period.start,
+			period.end,
+			period.today
+		);
+		return [name, plan, from, to, taken, skipped, missing, notes];
+	});
+	if (!rows.length) return '';
 	const titles = [
 		m.md_medicine(),
 		m.dose(),
@@ -140,8 +155,12 @@ function treatmentTable(db: Db, pet: Pet, { start, end, today }: Period) {
 	return `${table(titles, rows)}\n\n${m.md_counted()}`;
 }
 
-function summary(days: RecordedDay[], { start, end }: Period) {
-	if (!days.length) return '';
+export function summaryLines(
+	days: RecordedDay[],
+	{ start, end }: Pick<Period, 'start' | 'end'>,
+	show = asStored
+) {
+	if (!days.length) return [];
 	const lines = [
 		m.md_recorded_days({
 			days: days.length,
@@ -171,22 +190,26 @@ function summary(days: RecordedDay[], { start, end }: Period) {
 		lines.push(
 			m.md_weight({
 				first: formatWeight(first.weight, getLocale()),
-				firstDate: first.date,
+				firstDate: show(first.date),
 				last: formatWeight(last.weight, getLocale()),
-				lastDate: last.date,
+				lastDate: show(last.date),
 				count: weights.length
 			})
 		);
 	}
+	lines.push(m.md_episodes({ list: episodeCounts(days) || '0' }));
+	return lines;
+}
+
+/** How many episodes of each type, such as "vomito 2, diarrea 1". */
+export function episodeCounts(days: RecordedDay[]) {
 	const episodes = new Map<string, number>();
 	for (const { type } of days.flatMap((day) => day.episodes)) {
 		episodes.set(type, (episodes.get(type) ?? 0) + 1);
 	}
-	const list = [...episodes].map(
-		([type, count]) => `${clean(labelOf(episodeLabels, type)).toLowerCase()} ${count}`
-	);
-	lines.push(m.md_episodes({ list: list.join(', ') || '0' }));
-	return lines.map((line) => `- ${line}`).join('\n');
+	return [...episodes]
+		.map(([type, count]) => `${clean(labelOf(episodeLabels, type)).toLowerCase()} ${count}`)
+		.join(', ');
 }
 
 function diary(days: RecordedDay[], { start, end }: Period) {
@@ -230,7 +253,7 @@ function diary(days: RecordedDay[], { start, end }: Period) {
 	);
 }
 
-function mealText({ food, offered, eaten, moment }: RecordedDay['meals'][number]) {
+export function mealText({ food, offered, eaten, moment }: RecordedDay['meals'][number]) {
 	const grams =
 		eaten !== null && offered !== null && eaten !== offered
 			? m.md_given({ eaten: number(eaten), offered: number(offered) })
