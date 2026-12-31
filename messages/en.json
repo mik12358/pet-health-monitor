@@ -75,7 +75,7 @@
 	"kind_treat": "Treat",
 	"kind_other": "Other",
 	"grams": "Grams",
-	"moment": "Time of day",
+	"meal_time_hint": "Until now: {moment}. Choose a time to replace it.",
 	"moment_morning": "Morning",
 	"moment_midday": "Midday",
 	"moment_evening": "Evening",

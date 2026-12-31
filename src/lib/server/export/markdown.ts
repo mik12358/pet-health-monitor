@@ -6,6 +6,7 @@ import {
 	doseLabel,
 	episodeLabels,
 	labelOf,
+	momentLabels,
 	severityLabels,
 	statusLabels
 } from '#lib/labels.js';
@@ -229,12 +230,13 @@ function diary(days: RecordedDay[], { start, end }: Period) {
 	);
 }
 
-function mealText({ food, offered, eaten }: RecordedDay['meals'][number]) {
+function mealText({ food, offered, eaten, moment }: RecordedDay['meals'][number]) {
 	const grams =
 		eaten !== null && offered !== null && eaten !== offered
 			? m.md_given({ eaten: number(eaten), offered: number(offered) })
 			: (eaten ?? offered);
-	return grams === null ? clean(food) : `${clean(food)} ${grams}`;
+	const time = moment && `(${labelOf(momentLabels, moment).toLowerCase()})`;
+	return [clean(food), grams, time].filter((part) => part !== null).join(' ');
 }
 
 export function doseText({ name, unit, dose, slot, taken }: RecordedDay['doses'][number]) {

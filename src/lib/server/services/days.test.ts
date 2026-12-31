@@ -70,6 +70,24 @@ describe('default meals', () => {
 		expect(states('2027-01-11')).toEqual({ Other: 'suggested', Dry: 'off' });
 	});
 
+	it('take a time in place of the old times of day, today and not before', () => {
+		days.confirmDay(db, petId, YESTERDAY);
+		days.confirmDay(db, petId, TODAY);
+		const late = { food: 'Wet', kind: 'wet', grams: 85, moment: '19:30' } as const;
+		defaults.editMeal(db, petId, wet, late, TODAY);
+		const times = (date: string) =>
+			days.getDay(db, petId, date).meals.map((m) => [m.food, m.moment]);
+		expect(times(YESTERDAY)).toContainEqual(['Wet', 'morning']);
+		// Dry is still in the morning, so it comes first.
+		expect(times(TODAY)).toEqual([
+			['Dry', 'morning'],
+			['Wet', '19:30']
+		]);
+		const night = { ...late, food: 'Snack', moment: '06:15' };
+		days.addExtraMeal(db, petId, TODAY, night);
+		expect(times(TODAY)[0]).toEqual(['Snack', '06:15']);
+	});
+
 	it('stop being proposed when removed, and stay where they were recorded', () => {
 		days.setDefaultMeal(db, petId, TODAY, wet, true);
 		defaults.removeDefault(db, petId, 'meal', wet, TODAY);

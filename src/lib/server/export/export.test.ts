@@ -113,7 +113,7 @@ it('writes a record that explains itself, gaps included', () => {
 
 		| Data | Cibo mangiato, o dato se non indicato | Pipì | Cacche | Peso | Medicine | Note ed episodi |
 		| --- | --- | --- | --- | --- | --- | --- |
-		| 2027-01-10 | Umido renal 85 | 3 | 0 | 4,20 | Integratore A 08:00 0,5 compressa |  |
+		| 2027-01-10 | Umido renal 85 (mattina) | 3 | 0 | 4,20 | Integratore A 08:00 0,5 compressa |  |
 		| 2027-01-11 | n.r. | n.r. | n.r. | n.r. | n.r. | nessun dato |
 		| 2027-01-12 | n.r. | n.r. | n.r. | n.r. | Integratore A 08:00, saltata | Vomito, 07:30, lieve, schiuma. =1+1. Giornata incompleta |
 		| 2027-01-13 | n.r. | n.r. | n.r. | n.r. | n.r. | nessun dato |

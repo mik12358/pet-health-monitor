@@ -75,7 +75,7 @@
 	"kind_treat": "Snack",
 	"kind_other": "Altro",
 	"grams": "Grammi",
-	"moment": "Momento",
+	"meal_time_hint": "Finora: {moment}. Scegli un'ora per sostituirlo.",
 	"moment_morning": "Mattina",
 	"moment_midday": "Mezzogiorno",
 	"moment_evening": "Sera",

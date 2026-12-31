@@ -1,5 +1,6 @@
 import { and, asc, between, eq, gte, lte } from 'drizzle-orm';
 import type { LocalDate } from '#lib/domain/dates.js';
+import { byTime } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
 import { day, dayNote, doseLog, episode, food, meal, medication, treatment } from '../db/schema.js';
 
@@ -14,7 +15,13 @@ const emptyDay = (date: LocalDate) => ({
 	/** The chosen default notes. */
 	notes: [] as string[],
 	freeNote: null as string | null,
-	meals: [] as { food: string; kind: string; offered: number | null; eaten: number | null }[],
+	meals: [] as {
+		food: string;
+		kind: string;
+		offered: number | null;
+		eaten: number | null;
+		moment: string | null;
+	}[],
 	doses: [] as { name: string; unit: string; dose: number | null; slot: string; taken: boolean }[],
 	episodes: [] as {
 		type: string;
@@ -56,7 +63,8 @@ export function recordedDays(db: Db, petId: string, start: LocalDate, end: Local
 			food: food.name,
 			kind: food.kind,
 			offered: meal.gramsOffered,
-			eaten: meal.gramsEaten
+			eaten: meal.gramsEaten,
+			moment: meal.moment
 		})
 		.from(meal)
 		.innerJoin(food, eq(food.id, meal.foodId))
@@ -90,6 +98,7 @@ export function recordedDays(db: Db, petId: string, start: LocalDate, end: Local
 		.all()) {
 		at(date).episodes.push({ type, time, severity, notes });
 	}
+	for (const target of days.values()) target.meals = byTime(target.meals);
 	return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 

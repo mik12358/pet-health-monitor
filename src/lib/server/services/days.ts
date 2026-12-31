@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
 import type { LocalDate } from '#lib/domain/dates.js';
-import { applyCount, type Counter, type CounterAction } from '#lib/domain/options.js';
+import { applyCount, byTime, type Counter, type CounterAction } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
 import { day, dayNote, episode, food, meal } from '../db/schema.js';
 import { dosesOn, setDose } from './treatments.js';
@@ -36,7 +36,7 @@ export function getDay(db: Db, petId: string, date: LocalDate) {
 		.all();
 	const defaults = mealsOn(db, petId, date);
 	const shown = new Set(defaults.map((d) => d.id));
-	const meals = [
+	const meals = byTime([
 		...defaults.map((d) => {
 			const saved = savedMeals.find((s) => s.defaultMealId === d.id);
 			return {
@@ -62,7 +62,7 @@ export function getDay(db: Db, petId: string, date: LocalDate) {
 				moment: s.moment,
 				state: 'recorded'
 			}))
-	];
+	]);
 
 	const savedNotes = db
 		.select()

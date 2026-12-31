@@ -9,7 +9,7 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Per cominciare',
 			points: [
 				'Compila il profilo del gatto in Altro, Profilo del gatto.',
-				"In Altro, Predefiniti aggiungi i cibi e le note di ogni giorno. L'interruttore decide se una voce parte già accesa.",
+				"In Altro, Predefiniti aggiungi i cibi, con l'ora del pasto, e le note di ogni giorno. Per lo stesso cibo a più orari, aggiungilo una volta per ogni ora. L'interruttore decide se una voce parte già accesa.",
 				'In Cure aggiungi medicine e integratori, con orari e durata.'
 			]
 		},
@@ -63,7 +63,7 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Getting started',
 			points: [
 				'Fill in the profile of the cat in More, Cat profile.',
-				'In More, Defaults add the foods and notes of every day. The switch decides whether an item starts already on.',
+				'In More, Defaults add the foods, with the time of the meal, and the notes of every day. For the same food at several times, add it once for each time. The switch decides whether an item starts already on.',
 				'In Treatments add medicines and supplements, with their times and duration.'
 			]
 		},

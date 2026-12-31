@@ -27,7 +27,7 @@ test('records a whole day in flight mode and sends it once', async ({ page, cont
 
 	const pee = counter(page, 'Pipì');
 	for (let i = 0; i < 3; i++) await pee.getByRole('button', { name: 'Aggiungi' }).click();
-	await page.getByRole('button', { name: 'Crocchette', exact: true }).click();
+	await page.getByRole('button', { name: 'Crocchette, 19:30', exact: true }).click();
 	await page.getByLabel('Peso').fill('420');
 	await page.getByLabel('Peso').press('Enter');
 	await expect(page.getByRole('alert')).toContainText('4,20');
@@ -44,10 +44,9 @@ test('records a whole day in flight mode and sends it once', async ({ page, cont
 
 	const isComplete = async () => {
 		await expect(pee.getByRole('status')).toHaveText('3');
-		await expect(page.getByRole('button', { name: 'Crocchette', exact: true })).toHaveAttribute(
-			'aria-pressed',
-			'false'
-		);
+		await expect(
+			page.getByRole('button', { name: 'Crocchette, 19:30', exact: true })
+		).toHaveAttribute('aria-pressed', 'false');
 		await expect(page.getByLabel('Peso')).toHaveValue('4,30');
 		await expect(page.getByText('Salmone', { exact: true })).toHaveCount(1);
 		await expect(page.getByRole('button', { name: /^Rimuovi: / })).toHaveCount(1);

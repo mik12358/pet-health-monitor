@@ -127,3 +127,12 @@ it('says when an item is no longer there, instead of losing the change', () => {
 	const amounts = { mealId: 'gone', defaultMealId: '', offered: '10', eaten: '' };
 	expect(save(db, petId, record('amounts', amounts))).not.toBeNull();
 });
+
+it('accepts a time for a meal, and the times of day that an older page still sends', () => {
+	const tuna = (moment: string) =>
+		save(db, petId, record('extraMeal', { food: 'Tuna', kind: 'wet', grams: '20', moment }));
+	expect(tuna('07:45')).toBeNull();
+	expect(tuna('evening')).toBeNull();
+	expect(tuna('25:00')).not.toBeNull();
+	expect(getDay(db, petId, TODAY).meals.map((m) => m.moment)).toEqual(['07:45', 'evening']);
+});

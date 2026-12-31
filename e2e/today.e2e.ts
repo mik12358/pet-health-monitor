@@ -12,12 +12,12 @@ const saved = (page: Page, action: string) =>
 
 test('records a whole day and keeps it', async ({ page }) => {
 	await page.goto('/');
-	await expect(pressed(page, 'Umido pollo')).toHaveAttribute('aria-pressed', 'true');
-	await expect(pressed(page, 'Snack dentale')).toHaveAttribute('aria-pressed', 'false');
+	await expect(pressed(page, 'Umido pollo, 08:00')).toHaveAttribute('aria-pressed', 'true');
+	await expect(pressed(page, 'Snack dentale, 16:00')).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.getByText('Voci da confermare: 3')).toBeVisible();
 
-	await pressed(page, 'Crocchette').click();
-	await expect(pressed(page, 'Crocchette')).toHaveAttribute('aria-pressed', 'false');
+	await pressed(page, 'Crocchette, 19:30').click();
+	await expect(pressed(page, 'Crocchette, 19:30')).toHaveAttribute('aria-pressed', 'false');
 
 	const pee = counter(page, 'Pipì');
 	for (let i = 0; i < 3; i++) await pee.getByRole('button', { name: 'Aggiungi' }).click();
@@ -50,8 +50,8 @@ test('records a whole day and keeps it', async ({ page }) => {
 	await expect(page.getByText('Giornata confermata')).toBeVisible();
 
 	await page.reload();
-	await expect(pressed(page, 'Umido pollo')).toHaveAttribute('aria-pressed', 'true');
-	await expect(pressed(page, 'Crocchette')).toHaveAttribute('aria-pressed', 'false');
+	await expect(pressed(page, 'Umido pollo, 08:00')).toHaveAttribute('aria-pressed', 'true');
+	await expect(pressed(page, 'Crocchette, 19:30')).toHaveAttribute('aria-pressed', 'false');
 	await expect(pressed(page, 'Fontanella pulita')).toHaveAttribute('aria-pressed', 'true');
 	await expect(pee.getByRole('status')).toHaveText('2');
 	await expect(counter(page, 'Cacche').getByRole('status')).toHaveText('0');

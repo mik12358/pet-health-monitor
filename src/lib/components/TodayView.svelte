@@ -165,7 +165,11 @@
 					<li class="border-b border-line">
 						<div class="flex min-h-16 items-center gap-3">
 							{#if item.defaultMealId}
-								{@render toggle(item.defaultMealId, item.food, item.state)}
+								{@render toggle(
+									item.defaultMealId,
+									[item.food, labelOf(momentLabels, item.moment)].filter(Boolean).join(', '),
+									item.state
+								)}
 							{:else}
 								<span class="round bg-accent text-on-accent"><Icon name="check" /></span>
 							{/if}
@@ -196,7 +200,7 @@
 					data-closes
 				>
 					{@render dateField()}
-					<MealFields {foods} />
+					<MealFields {foods} values={{ moment: now() }} />
 					<FormMessage message={problem?.message} />
 					{@render formButtons()}
 				</form>

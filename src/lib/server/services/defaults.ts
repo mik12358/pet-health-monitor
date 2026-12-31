@@ -1,5 +1,6 @@
-import { and, asc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
+import { byTime } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
 import { dayNote, defaultMeal, defaultNote, food, meal } from '../db/schema.js';
 
@@ -42,10 +43,8 @@ export function listFoods(db: Db) {
 	return db.select().from(food).where(eq(food.archived, false)).orderBy(asc(food.name)).all();
 }
 
-const momentOrder = sql`case ${defaultMeal.moment} when 'morning' then 0 when 'midday' then 1 when 'snack' then 2 when 'evening' then 3 else 4 end`;
-
 export function mealsOn(db: Db, petId: string, date: LocalDate) {
-	return db
+	const meals = db
 		.select({
 			id: defaultMeal.id,
 			foodId: food.id,
@@ -64,8 +63,9 @@ export function mealsOn(db: Db, petId: string, date: LocalDate) {
 				or(isNull(defaultMeal.validTo), gte(defaultMeal.validTo, date))
 			)
 		)
-		.orderBy(momentOrder, asc(food.name), asc(defaultMeal.id))
+		.orderBy(asc(food.name), asc(defaultMeal.id))
 		.all();
+	return byTime(meals);
 }
 
 export function notesOn(db: Db, petId: string, date: LocalDate) {
@@ -108,6 +108,13 @@ export function editMeal(db: Db, petId: string, id: string, fields: MealFields, 
 		if (!old) return;
 		const { id: foodId } = findOrAddFood(tx as unknown as Db, fields.food, fields.kind);
 		const values = { foodId, grams: fields.grams, moment: fields.moment };
+		// Today follows a new time also where the meal is recorded already.
+		if (fields.moment !== old.moment) {
+			tx.update(meal)
+				.set({ moment: fields.moment })
+				.where(and(eq(meal.defaultMealId, id), gte(meal.date, today)))
+				.run();
+		}
 		if (old.validFrom === today) {
 			tx.update(defaultMeal).set(values).where(mine).run();
 			return;

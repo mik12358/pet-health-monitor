@@ -8,7 +8,7 @@ import {
 	optionalWeight
 } from '../fields.js';
 import type { Day } from '../server/services/days.js';
-import { applyCount, episodeTypes, severities } from './options.js';
+import { applyCount, byTime, episodeTypes, severities } from './options.js';
 
 const id = z.string().min(1).max(64);
 
@@ -95,7 +95,7 @@ export function applyRecord(day: Day, record: DayRecord): Day {
 			)
 		}),
 		extraMeal: ({ food, grams, moment }) => ({
-			meals: [
+			meals: byTime([
 				...day.meals,
 				{
 					key: record.id,
@@ -107,7 +107,7 @@ export function applyRecord(day: Day, record: DayRecord): Day {
 					moment,
 					state: 'recorded'
 				}
-			]
+			])
 		}),
 		removeMeal: ({ mealId }) => ({ meals: day.meals.filter(({ key }) => key !== mealId) }),
 		weight: ({ weight }) => ({ weight }),

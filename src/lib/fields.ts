@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { m } from '#lib/paraglide/messages.js';
 import { isLocalDate } from './domain/dates.js';
-import { foodKinds, moments } from './domain/options.js';
+import { foodKinds, moments, TIME } from './domain/options.js';
 import { parseWeight } from './domain/weight.js';
 
 /** An empty field becomes null: "not recorded". */
@@ -42,12 +42,7 @@ export const doseAmount = z
 export const timesOfDay = z
 	.string()
 	.transform((value) => [...new Set(value.split(',').filter(Boolean))].sort())
-	.pipe(
-		z
-			.array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/))
-			.min(1)
-			.max(12)
-	);
+	.pipe(z.array(z.string().regex(TIME)).min(1).max(12));
 export const optionalWeight = z.string().transform((value, context) => {
 	if (!value.trim()) return null;
 	const parsed = parseWeight(value);
@@ -59,7 +54,9 @@ export const mealFields = {
 	food: requiredText(80),
 	kind: z.enum(foodKinds),
 	grams,
-	moment: z.enum(['', ...moments]).transform((value) => value || null)
+	moment: z
+		.union([z.enum(['', ...moments]), z.string().regex(TIME)])
+		.transform((value) => value || null)
 };
 
 /** What is wrong with the first field that fails. `field` is its name. */

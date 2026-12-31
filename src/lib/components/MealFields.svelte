@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { kindLabels, momentLabels } from '#lib/labels.js';
+	import { untrack } from 'svelte';
+	import { TIME } from '#lib/domain/options.js';
+	import { kindLabels, labelOf, momentLabels } from '#lib/labels.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import Options from './Options.svelte';
 
@@ -8,6 +10,11 @@
 		$props();
 	const listId = $props.id();
 	let kind: HTMLSelectElement;
+
+	// A meal from the first versions has "morning" instead of a time, and keeps it until one is chosen.
+	const { moment } = untrack(() => values);
+	const older = moment && !TIME.test(moment) ? moment : '';
+	let time = $state(older ? '' : (moment ?? ''));
 
 	/** A food that is already known brings its own kind. */
 	function fillKind(name: string) {
@@ -31,7 +38,8 @@
 		{#each foods as food (food.name)}<option value={food.name}></option>{/each}
 	</datalist>
 </label>
-<div class="grid grid-cols-3 gap-3">
+<input type="hidden" name="moment" value={time || older} />
+<div class="grid grid-cols-[2fr_3fr_3fr] gap-3">
 	<label class="label">
 		{m.grams()}
 		<input
@@ -44,10 +52,8 @@
 		/>
 	</label>
 	<label class="label">
-		{m.moment()}
-		<select class="field" name="moment" value={values.moment ?? ''}>
-			<Options labels={momentLabels} none="–" />
-		</select>
+		{m.time()}
+		<input class="field" type="time" bind:value={time} />
 	</label>
 	<label class="label">
 		{m.food_kind()}
@@ -56,3 +62,6 @@
 		</select>
 	</label>
 </div>
+{#if older && !time}
+	<p class="text-sm text-muted">{m.meal_time_hint({ moment: labelOf(momentLabels, older) })}</p>
+{/if}

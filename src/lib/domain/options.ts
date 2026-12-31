@@ -1,4 +1,18 @@
+/** Times of day of the first versions. Meals recorded with one keep it, new ones have a time. */
 export const moments = ['morning', 'midday', 'evening', 'snack'] as const;
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const usual: Record<string, string> = {
+	morning: '08:00',
+	midday: '13:00',
+	snack: '16:00',
+	evening: '20:00'
+};
+/** Meals through the day, and those without a time at the end. Others stay in the order they had. */
+export function byTime<T extends { moment: string | null }>(meals: T[]): T[] {
+	const at = ({ moment }: T) => (moment ? (usual[moment] ?? moment) : '99');
+	return meals.toSorted((a, b) => at(a).localeCompare(at(b)));
+}
 export const foodKinds = ['wet', 'dry', 'treat', 'other'] as const;
 export const severities = ['mild', 'moderate', 'severe'] as const;
 export const episodeTypes = ['vomit', 'diarrhea', 'blood_in_urine', 'other'] as const;
