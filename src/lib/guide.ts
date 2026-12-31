@@ -54,7 +54,8 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Portare i dati dentro e fuori',
 			points: [
 				"Importa legge file Excel e CSV, mostra un'anteprima e permette di annullare. Una colonna chiamata Medicine diventa cure, con le dosi date ogni giorno.",
-				'Esporta prepara un testo per il veterinario o per un assistente AI. Contiene dati sanitari: scegli tu a chi darlo.',
+				'Il report PDF, in Esporta, raccoglie grafici e storico dei mesi che scegli, con le medicine giorno per giorno.',
+				'Esporta prepara anche un testo per il veterinario o per un assistente AI. Contiene dati sanitari: scegli tu a chi darlo.',
 				'Ogni notte il server salva una copia. Portane una altrove ogni tanto.'
 			]
 		}
@@ -109,7 +110,8 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Bringing data in and out',
 			points: [
 				'Import reads Excel and CSV files, shows a preview and can be undone. A column named Medicines becomes treatments, with the doses given on each day.',
-				'Export prepares a text for the vet or for an AI assistant. It holds health data: you choose who gets it.',
+				'The PDF report, in Export, holds charts and history of the months you choose, with the medicines of each day.',
+				'Export also prepares a text for the vet or for an AI assistant. It holds health data: you choose who gets it.',
 				'Every night the server saves a copy. Take one elsewhere from time to time.'
 			]
 		}

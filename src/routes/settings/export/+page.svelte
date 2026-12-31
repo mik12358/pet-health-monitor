@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import PdfForm from './PdfForm.svelte';
 	import PeriodForm from '#lib/components/PeriodForm.svelte';
 	import SettingsHeader from '#lib/components/SettingsHeader.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -43,7 +44,10 @@
 
 <SettingsHeader title={m.data_export()} />
 
-<p class="mt-4 max-w-xl">{m.export_text()}</p>
+<PdfForm months={data.months} />
+
+<h2 class="heading mt-12">{m.text_title()}</h2>
+<p class="mt-1 max-w-xl">{m.export_text()}</p>
 
 <div class="mt-6 grid gap-8 lg:grid-cols-[20rem_1fr] lg:gap-12">
 	<div class="flex flex-col gap-8">

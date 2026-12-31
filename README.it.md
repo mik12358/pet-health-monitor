@@ -73,7 +73,7 @@ I dati presenti prima del ripristino restano in `/data/backups/before-restore-�
 ## Import ed export
 
 - **Altro → Importa da Excel o CSV** legge file `.xlsx` e `.csv` fino a 10 MB. L'app propone che cosa contiene ogni colonna, mostra un'anteprima e segnala le righe con problemi. Una colonna chiamata "Medicine" diventa cure con le dosi date. L'ultimo import si può annullare. Dalla stessa pagina si scarica un modello vuoto.
-- **Altro → Esporta** crea un testo Markdown per un assistente AI o per il veterinario, e scarica lo storico in CSV o JSON.
+- **Altro → Esporta** crea un report PDF dei mesi scelti, con grafici, storico e medicine giorno per giorno. Crea anche un testo Markdown per un assistente AI o per il veterinario, e scarica lo storico in CSV o JSON.
 
 ## Sviluppo
 
