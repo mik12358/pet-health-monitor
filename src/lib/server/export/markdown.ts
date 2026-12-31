@@ -1,5 +1,6 @@
 import { daysBetween } from '#lib/domain/cycle.js';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
+import { perLocale } from '#lib/domain/per-locale.js';
 import { formatWeight } from '#lib/domain/weight.js';
 import {
 	ageLabel,
@@ -36,10 +37,10 @@ const table = (titles: string[], rows: (string | number)[][]) =>
 		.map((cells) => `| ${cells.join(' | ')} |`)
 		.join('\n');
 const list = (lines: string[]) => lines.map((line) => `- ${escape(line)}`).join('\n');
-export const number = (value: number) =>
-	new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, useGrouping: false }).format(
-		value
-	);
+const oneDecimal = perLocale(
+	(locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false })
+);
+export const number = (value: number) => oneDecimal(getLocale()).format(value);
 
 /**
  * The health record as text. It explains its own units and gaps, so that a language model does not
@@ -100,14 +101,16 @@ export function profileLines(db: Db, pet: Pet, today: LocalDate, show = asStored
 	return lines;
 }
 
-/** The treatments in force during any of the periods: name, plan, first and last day, notes. */
+/** The treatments in force during any of the periods, which are in order: name, plan, first and last day, notes. */
 export function treatmentPlans(
 	db: Db,
 	pet: Pet,
 	periods: Pick<Period, 'start' | 'end'>[],
 	show = asStored
 ) {
-	const inPeriod = treatments(db, pet.id).filter((t) =>
+	// The doses are those of the whole span, which is all that the caller can count.
+	const span = { start: periods[0].start, end: periods[periods.length - 1].end };
+	const inPeriod = treatments(db, pet.id, span).filter((t) =>
 		periods.some(({ start, end }) => t.startDate <= end && (!t.endDate || t.endDate >= start))
 	);
 	return inPeriod.map((t) => {

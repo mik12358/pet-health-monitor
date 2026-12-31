@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import { age, type LocalDate } from '#lib/domain/dates.js';
+import { perLocale } from '#lib/domain/per-locale.js';
 import type { ImportField, Problem } from '#lib/domain/import.js';
 import type { progress } from '#lib/domain/cycle.js';
 import type {
@@ -78,12 +79,15 @@ export function progressLabel({ phase, day, total, left }: ReturnType<typeof pro
 	return `${m.cycle_day({ day, total })}, ${rest}`;
 }
 
+// Without a thousands separator, which a person or the import could take for a decimal one.
+const doseNumber = perLocale(
+	(locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false })
+);
+
 /** A dose of 0 and an empty time mean that an imported diary did not say them. */
 export function doseLabel(dose: number, unit: string, locale: string): string {
 	if (!dose) return m.dose_unstated();
-	// Without a thousands separator, which a person or the import could take for a decimal one.
-	const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
-	return `${amount.format(dose)} ${unit}`;
+	return `${doseNumber(locale).format(dose)} ${unit}`;
 }
 
 export function planLabel(times: string[], dose: number, unit: string, locale: string): string {

@@ -37,6 +37,15 @@ export function planTreatments(
 	today: LocalDate
 ): { doses: NewDose[]; treatments: NewTreatment[] } {
 	const added: NewDose[] = [];
+	// The times already recorded, for each treatment and day.
+	const recorded = new Map<string, Set<string>>();
+	const slotsOf = (treatmentId: string, date: LocalDate) => {
+		const key = `${treatmentId} ${date}`;
+		const slots = recorded.get(key) ?? new Set();
+		recorded.set(key, slots);
+		return slots;
+	};
+	for (const { id, doses } of known) for (const d of doses) slotsOf(id, d.date).add(d.slot);
 	const rest = new Map<string, Dose[]>();
 	for (const { date, doses } of days) {
 		for (const dose of doses) {
@@ -52,12 +61,11 @@ export function planTreatments(
 				rest.set(key, list);
 				continue;
 			}
-			const recorded = [...treatment.doses, ...added.filter((d) => d.treatmentId === treatment.id)]
-				.filter((d) => d.date === date)
-				.map((d) => d.slot);
+			const slots = slotsOf(treatment.id, date);
 			// Without a time it is the first of the plan, unless that day has some already.
 			const slot = dose.slot || scheduleOn(treatment.schedules, date).times[0];
-			if (dose.slot ? recorded.includes(slot) : recorded.length) continue;
+			if (dose.slot ? slots.has(slot) : slots.size) continue;
+			slots.add(slot);
 			const { amount, taken } = dose;
 			added.push({ treatmentId: treatment.id, name: treatment.name, date, slot, amount, taken });
 		}
@@ -112,18 +120,22 @@ export function planTreatments(
 	return { doses: added, treatments: created };
 }
 
-function mostCommon<T>(values: T[]): T | undefined {
-	const count = (value: T) => values.filter((one) => one === value).length;
-	return values.toSorted((a, b) => count(b) - count(a))[0];
+/** How many times each value occurs, in the order in which they first do. */
+function countEach<T>(values: T[]) {
+	const counts = new Map<T, number>();
+	for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+	return counts;
 }
+
+/** The first one, when several are as common. */
+const mostCommon = <T>(values: T[]): T | undefined =>
+	[...countEach(values)].sort(([, a], [, b]) => b - a)[0]?.[0];
 
 /** The times found on at least half of the days. */
 function usualTimes(doses: Dose[]) {
 	const slots = doses.map((dose) => dose.slot);
 	const dates = new Set(doses.map((dose) => dose.date)).size;
-	const usual = [...new Set(slots)].filter(
-		(slot) => slots.filter((one) => one === slot).length * 2 >= dates
-	);
+	const usual = [...countEach(slots)].flatMap(([slot, count]) => (count * 2 >= dates ? slot : []));
 	const stated = usual.filter(Boolean).sort();
 	return stated.length ? stated : [usual.length ? '' : mostCommon(slots)!];
 }

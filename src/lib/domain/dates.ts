@@ -1,3 +1,5 @@
+import { perLocale } from './per-locale.js';
+
 /** A calendar date without a time, as YYYY-MM-DD. */
 export type LocalDate = string;
 
@@ -13,15 +15,15 @@ export function localDate(instant: Date, timeZone: string): LocalDate {
 	return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+const formatter = (options: Intl.DateTimeFormatOptions) =>
+	perLocale((locale) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }));
+const long = formatter({ weekday: 'long', day: 'numeric', month: 'long' });
+const short = formatter({ dateStyle: 'medium' });
+const dayMonth = formatter({ day: 'numeric', month: 'short' });
+const midnight = (date: LocalDate) => new Date(`${date}T00:00:00Z`);
+
 /** Formats a date for people, such as "giovedì 31 dicembre". */
-export function formatDate(date: LocalDate, locale: string): string {
-	return new Intl.DateTimeFormat(locale, {
-		weekday: 'long',
-		day: 'numeric',
-		month: 'long',
-		timeZone: 'UTC'
-	}).format(new Date(`${date}T00:00:00Z`));
-}
+export const formatDate = (date: LocalDate, locale: string) => long(locale).format(midnight(date));
 
 export function isLocalDate(text: string): boolean {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
@@ -44,17 +46,9 @@ export function age(birth: LocalDate, today: LocalDate) {
 }
 
 /** Formats a date in a compact way, such as "28 dic 2026". */
-export function formatShortDate(date: LocalDate, locale: string): string {
-	return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-		new Date(`${date}T00:00:00Z`)
-	);
-}
+export const formatShortDate = (date: LocalDate, locale: string) =>
+	short(locale).format(midnight(date));
 
 /** Formats the day and the month only, such as "28 dic". */
-export function formatDayMonth(date: LocalDate, locale: string): string {
-	return new Intl.DateTimeFormat(locale, {
-		day: 'numeric',
-		month: 'short',
-		timeZone: 'UTC'
-	}).format(new Date(`${date}T00:00:00Z`));
-}
+export const formatDayMonth = (date: LocalDate, locale: string) =>
+	dayMonth(locale).format(midnight(date));
