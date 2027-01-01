@@ -26,7 +26,7 @@ _Mochi and all the data in these pictures are made up._
 
 - **A day in a few taps.** Your usual meals, medicines and notes are already there, each with its time. Change only what went differently: every change is saved by itself.
 - **Zero is not "I don't know".** "No poop today" and "nobody wrote it down" are two different things, in the diary and in the charts.
-- **Treatments you can follow.** Doses, times and length of each course, with the day you are on and how many are left. Skipped doses are counted too.
+- **Treatments you can follow.** Doses, times and length of each course, with the day you are on and how many are left. Skipped doses are counted too. You choose whether a medicine is already ticked in Today, waits for your confirmation, or is given only when needed.
 - **Episodes with one tap.** Vomiting, sneezing or whatever you choose, with the time already filled in. Severity and notes can follow.
 - **Charts that answer questions.** Weight next to the periods of treatment, food, pee, poop and episodes, for a week, a year or everything.
 - **A PDF for the vet.** Choose the months and get charts, history and the medicines of each day.
