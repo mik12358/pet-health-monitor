@@ -9,7 +9,7 @@ import { closeDays, getDay, setWeight } from './days.js';
 import { addMeal, addNote, editMeal } from './defaults.js';
 import { savePet } from './pets.js';
 import { save } from './records.js';
-import { saveTreatment, setTreatmentStartsOn } from './treatments.js';
+import { saveTreatment } from './treatments.js';
 
 const TODAY = '2027-01-13';
 let dir: string;
@@ -42,7 +42,7 @@ it('shows offline exactly what the server will save, for every action', () => {
 	addMeal(db, petId, { ...wet, food: 'Dry', kind: 'dry', moment: 'evening', startsOn: true });
 	const note = addNote(db, petId, 'Fountain', true).id;
 	addNote(db, petId, 'Played', false);
-	const treatment = (name: string) =>
+	const treatment = (name: string, inToday?: 'as_needed') =>
 		saveTreatment(
 			db,
 			petId,
@@ -56,13 +56,13 @@ it('shows offline exactly what the server will save, for every action', () => {
 				everyDays: 1,
 				startDate: '2027-01-10',
 				endDate: null,
-				notes: null
+				notes: null,
+				inToday
 			},
 			TODAY
 		)!;
 	const daily = treatment('Daily');
-	const sometimes = treatment('Sometimes');
-	setTreatmentStartsOn(db, petId, sometimes, false);
+	const sometimes = treatment('Sometimes', 'as_needed');
 
 	const snack = record('extraMeal', { food: 'Tuna', kind: 'treat', grams: '12,5', moment: '' });
 	const vomit = record('episode', { type: 'vomit', time: '07:15', severity: 'mild', notes: '' });

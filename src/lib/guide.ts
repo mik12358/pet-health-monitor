@@ -9,14 +9,14 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Per cominciare',
 			points: [
 				'Compila il profilo del gatto in Altro, Profilo del gatto.',
-				"In Altro, Predefiniti aggiungi i cibi, con l'ora del pasto, e le note di ogni giorno. Per lo stesso cibo a più orari, aggiungilo una volta per ogni ora. L'interruttore decide se una voce parte già accesa.",
-				'In Cure aggiungi medicine e integratori, con orari e durata.'
+				"In Altro, Predefiniti aggiungi i cibi, con l'ora del pasto, e le note di ogni giorno. Per lo stesso cibo a più orari, aggiungilo una volta per ogni ora. Per ogni voce scegli se in Oggi è già spuntata o da spuntare.",
+				'In Cure aggiungi medicine e integratori, con orari e durata, e scegli come appaiono in Oggi.'
 			]
 		},
 		{
 			title: 'Ogni giorno, in Oggi',
 			points: [
-				'Ogni modifica si salva da sola. Un cerchio tratteggiato è una voce predefinita accesa: se non la cambi, a fine giornata risulta data.',
+				'Ogni modifica si salva da sola. Un cerchio tratteggiato è una voce già spuntata: se non la cambi, a fine giornata risulta data.',
 				'Tocca il nome di un pasto per scrivere quanto è stato dato e quanto è stato mangiato.',
 				'Per pipì e cacche usa più e meno. Il trattino significa non registrato. Se non ce ne sono state, scegli Segna nessuna.',
 				'Se in un giorno non registri nulla, resta non registrato, anche per le voci predefinite. Puoi correggere un giorno anche dopo.',
@@ -28,7 +28,7 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Cicli di cura',
 			points: [
 				"Con una data di fine l'app mostra a che giorno sei e quanti ne mancano. Senza fine, la cura è continuativa.",
-				'Una cura continuativa che parte spenta è al bisogno: se non la dai, non risulta saltata.',
+				'Una cura da confermare la spunti tu ogni volta: se te ne dimentichi, risulta non registrata. Una cura al bisogno invece non segnala nulla quando non la dai.',
 				'Se cambi dose o orari, i giorni passati restano come erano.'
 			]
 		},
@@ -65,14 +65,14 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Getting started',
 			points: [
 				'Fill in the profile of the cat in More, Cat profile.',
-				'In More, Defaults add the foods, with the time of the meal, and the notes of every day. For the same food at several times, add it once for each time. The switch decides whether an item starts already on.',
-				'In Treatments add medicines and supplements, with their times and duration.'
+				'In More, Defaults add the foods, with the time of the meal, and the notes of every day. For the same food at several times, add it once for each time. For each item you choose whether it is already ticked in Today or to tick.',
+				'In Treatments add medicines and supplements, with their times and duration, and choose how they appear in Today.'
 			]
 		},
 		{
 			title: 'Every day, in Today',
 			points: [
-				'Every change is saved by itself. A dashed circle is a default that is on: if you leave it, it counts as given when the day ends.',
+				'Every change is saved by itself. A dashed circle is an item already ticked: if you leave it, it counts as given when the day ends.',
 				'Tap the name of a meal to write how much was given and how much was eaten.',
 				'For pee and poop use plus and minus. A dash means not recorded. If there were none, choose Mark none.',
 				'A day on which you record nothing stays not recorded, defaults included. You can still correct a day later.',
@@ -84,7 +84,7 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Courses of treatment',
 			points: [
 				'With an end date the app shows which day you are on and how many are left. Without one, the treatment is long-term.',
-				"A long-term treatment that starts off is given only when needed: if you don't give it, it does not count as skipped.",
+				'A treatment to confirm is ticked by you each time: if you forget, it shows as not recorded. One given only when needed reports nothing when you do not give it.',
 				'If you change the dose or the times, past days stay as they were.'
 			]
 		},

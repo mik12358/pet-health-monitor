@@ -28,3 +28,7 @@ export function applyCount(count: number | null, action: CounterAction): number 
 	if (action === 'none') return 0;
 	return count ? count - 1 : null;
 }
+
+/** How a medicine appears in "Today": already selected, to confirm each time, or only when needed. */
+export const todayModes = ['selected', 'to_confirm', 'as_needed'] as const;
+export type TodayMode = (typeof todayModes)[number];

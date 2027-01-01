@@ -57,8 +57,13 @@ it('suggests the doses inside the cycle and records them when the day is confirm
 	expect(doses(TODAY)).toEqual(['08:00 Antibiotic 0.5 recorded', '20:00 Antibiotic 0.5 skipped']);
 });
 
-it('does not suggest a treatment that starts off', () => {
-	service.setTreatmentStartsOn(db, petId, id, false);
+const edit = (fields: Partial<service.TreatmentFields>) =>
+	service.saveTreatment(db, petId, id, { ...base, ...fields }, TODAY);
+
+it('does not suggest a treatment to confirm, and keeps that choice when a form lacks it', () => {
+	edit({ inToday: 'to_confirm' });
+	edit({ notes: 'After the meal' });
+	expect(summary().inToday).toBe('to_confirm');
 	days.confirmDay(db, petId, TODAY);
 	expect(doses(TODAY)).toEqual(['08:00 Antibiotic 0.5 off', '20:00 Antibiotic 0.5 off']);
 });
@@ -70,12 +75,17 @@ it('counts taken, skipped and missing doses, without today', () => {
 });
 
 it('expects nothing from one given only when needed, and lets a dose be undone', () => {
-	id = add({ name: 'Paste', endDate: null, times: ['12:00'] });
-	service.setTreatmentStartsOn(db, petId, id, false);
+	id = add({ name: 'Paste', endDate: null, times: ['12:00'], inToday: 'as_needed' });
 	service.setDose(db, petId, '2027-01-11', id, '12:00', true);
 	expect(summary()).toMatchObject({ taken: 1, missing: 0 });
 	service.setDose(db, petId, '2027-01-11', id, '12:00', false);
 	expect(summary()).toMatchObject({ taken: 0, skipped: 0 });
+});
+
+it('reports a forgotten dose of a long-term treatment to confirm', () => {
+	id = add({ name: 'Drops', endDate: null, times: ['12:00'], inToday: 'to_confirm' });
+	service.setDose(db, petId, '2027-01-11', id, '12:00', true);
+	expect(summary()).toMatchObject({ taken: 1, missing: 2 });
 });
 
 describe('editing', () => {

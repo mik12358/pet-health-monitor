@@ -8,7 +8,8 @@ import type {
 	episodeTypes,
 	foodKinds,
 	moments,
-	severities
+	severities,
+	todayModes
 } from '#lib/domain/options.js';
 
 type Labels<T extends readonly string[]> = Record<T[number], () => string>;
@@ -62,6 +63,17 @@ export function ageLabel(birth: LocalDate, today: LocalDate): string {
 }
 
 export const medicationLabels = { medicine: m.kind_medicine, supplement: m.kind_supplement };
+
+export const todayModeLabels: Labels<typeof todayModes> = {
+	selected: m.medicine_selected,
+	to_confirm: m.medicine_to_confirm,
+	as_needed: m.medicine_as_needed
+};
+export const todayModeTexts: Labels<typeof todayModes> = {
+	selected: m.medicine_selected_text,
+	to_confirm: m.medicine_to_confirm_text,
+	as_needed: m.medicine_as_needed_text
+};
 
 /** Where a treatment is, such as "Giorno 4 di 10, mancano 6 giorni". */
 export function progressLabel({ phase, day, total, left }: ReturnType<typeof progress>): string {

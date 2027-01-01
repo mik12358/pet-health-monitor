@@ -3,10 +3,12 @@
 	import { enhance } from '$app/forms';
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import TodayChoice from '#lib/components/TodayChoice.svelte';
 	import Options from '#lib/components/Options.svelte';
 	import { daysBetween } from '#lib/domain/cycle.js';
 	import { addDays, isLocalDate } from '#lib/domain/dates.js';
-	import { medicationLabels } from '#lib/labels.js';
+	import { todayModes } from '#lib/domain/options.js';
+	import { medicationLabels, todayModeLabels, todayModeTexts } from '#lib/labels.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import type { PageProps } from './$types';
@@ -171,6 +173,15 @@
 		</label>
 	</div>
 	<p class="text-sm text-muted">{m.no_end_hint()}</p>
+	<TodayChoice
+		name="inToday"
+		value={initial?.inToday ?? 'selected'}
+		choices={todayModes.map((value) => ({
+			value,
+			label: todayModeLabels[value](),
+			text: todayModeTexts[value]()
+		}))}
+	/>
 	<label class="label">
 		{m.notes()}
 		<textarea class="field" name="notes" rows="2" maxlength="2000" value={initial?.notes ?? ''}

@@ -171,6 +171,8 @@ export const treatment = sqliteTable(
 			.notNull()
 			.references(() => medication.id),
 		startsOn: startsOn(),
+		// Given only when needed: no dose is expected, so none is ever missing.
+		asNeeded: integer('as_needed', { mode: 'boolean' }).notNull().default(false),
 		startDate: text('start_date').notNull(),
 		endDate: text('end_date'), // the last day, included. Empty for a long-term treatment.
 		notes: text('notes')
