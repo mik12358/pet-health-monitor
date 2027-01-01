@@ -37,9 +37,16 @@ test('follows a treatment from the plan to the doses of a day', async ({ page })
 	await expect(page.getByText('Prese 1, saltate 1, non registrate 4')).toBeVisible();
 	await page.getByRole('button', { name: 'Prolunga di 1 giorno' }).click();
 	await expect(page.getByText('Giorno 4 di 11, mancano 7 giorni')).toBeVisible();
-	const onOff = page.getByRole('switch', { name: 'Antibiotico' });
-	await onOff.click();
-	await expect(onOff).not.toBeChecked();
+
+	// To confirm each time: nothing is selected until someone taps it.
+	await expect(page.getByText('In Oggi: già spuntata', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Modifica: Antibiotico' }).click();
+	await expect(page.getByRole('radio', { name: 'Già spuntata' })).toBeChecked();
+	await page.getByRole('radio', { name: 'Da confermare' }).check();
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByText('In Oggi: da confermare', { exact: true })).toBeVisible();
+	await page.goto('/');
+	await expect(morning).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('refuses a treatment that ends before it starts, and removes a mistake', async ({ page }) => {

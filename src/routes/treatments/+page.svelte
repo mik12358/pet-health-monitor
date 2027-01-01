@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/Icon.svelte';
-	import StartsOnSwitch from '#lib/components/StartsOnSwitch.svelte';
 	import { formatShortDate } from '#lib/domain/dates.js';
-	import { doseLabel, progressLabel } from '#lib/labels.js';
+	import { doseLabel, progressLabel, todayModeLabels } from '#lib/labels.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import type { PageProps } from './$types';
@@ -96,7 +95,6 @@
 			<h3 class="font-semibold">{item.name}</h3>
 			<p class="text-sm text-muted">{plan(item)}</p>
 		</div>
-		{#if item.progress.phase !== 'finished'}<StartsOnSwitch {item} name={item.name} />{/if}
 	</div>
 	{#if item.progress.phase !== 'finished'}
 		<p class="mt-2 font-semibold">{progressLabel(item.progress)}</p>
@@ -110,6 +108,11 @@
 		</div>
 	{/if}
 	<p class="mt-2 text-sm text-muted">{dates(item)}</p>
+	{#if item.progress.phase !== 'finished'}
+		<p class="text-sm text-muted">
+			{m.in_today()}: {todayModeLabels[item.inToday]().toLowerCase()}
+		</p>
+	{/if}
 	{#if item.progress.phase !== 'upcoming'}
 		<p class="text-sm text-muted">
 			{m.doses_summary({ taken: item.taken, skipped: item.skipped, missing: item.missing })}

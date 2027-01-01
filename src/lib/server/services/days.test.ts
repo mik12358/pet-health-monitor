@@ -118,10 +118,21 @@ describe('default notes', () => {
 	it('keep their old text on past days', () => {
 		const note = defaults.addNote(db, petId, 'Fresh water', true);
 		days.confirmDay(db, petId, YESTERDAY);
-		defaults.editNote(db, petId, note.id, 'Clean water', TODAY);
+		defaults.editNote(db, petId, note.id, { text: 'Clean water' }, TODAY);
 		const text = (date: string) => days.getDay(db, petId, date).notes.map((n) => [n.text, n.state]);
 		expect(text(YESTERDAY)).toEqual([['Fresh water', 'recorded']]);
 		expect(text(TODAY)).toEqual([['Clean water', 'suggested']]);
+	});
+
+	it('can be edited to be ticked by hand, like the meals, and recorded days stay as they were', () => {
+		const note = defaults.addNote(db, petId, 'Fresh water', true);
+		const food = { food: 'Wet', kind: 'wet', grams: 85, moment: null } as const;
+		days.confirmDay(db, petId, YESTERDAY);
+		defaults.editNote(db, petId, note.id, { text: 'Fresh water', startsOn: false }, TODAY);
+		defaults.editMeal(db, petId, wet, { ...food, startsOn: false }, TODAY);
+		const noteState = (date: string) => days.getDay(db, petId, date).notes[0].state;
+		expect([noteState(YESTERDAY), noteState(TODAY)]).toEqual(['recorded', 'off']);
+		expect([states(YESTERDAY).Wet, states(TODAY).Wet]).toEqual(['recorded', 'off']);
 	});
 });
 
@@ -155,7 +166,7 @@ it('changes a default once when its form is sent twice', () => {
 	const note = defaults.addNote(db, petId, 'Fountain', true);
 	for (let i = 0; i < 2; i++) {
 		defaults.editMeal(db, petId, meal.id, { ...fields, grams: 90 }, '2027-01-13');
-		defaults.editNote(db, petId, note.id, 'Clean fountain', '2027-01-13');
+		defaults.editNote(db, petId, note.id, { text: 'Clean fountain' }, '2027-01-13');
 	}
 	const today = days.getDay(db, petId, '2027-01-13');
 	expect(today.meals.filter(({ food }) => food === 'Twice').map(({ offered }) => offered)).toEqual([

@@ -1,7 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
-	checkbox,
 	doseOrUnstated,
 	localDateField,
 	optionalDate,
@@ -9,6 +8,7 @@ import {
 	requiredText,
 	timesOrUnstated
 } from '#lib/fields.js';
+import { todayModes } from '#lib/domain/options.js';
 import { m } from '#lib/paraglide/messages.js';
 import { readForm } from '#lib/server/forms.js';
 import { requirePet } from '#lib/server/services/pets.js';
@@ -36,10 +36,11 @@ const treatment = z
 		everyDays: z.coerce.number().int().min(1).max(365),
 		startDate: localDateField,
 		endDate: optionalDate,
-		notes: optionalText(2000)
+		notes: optionalText(2000),
+		inToday: z.enum(todayModes).optional()
 	})
 	.refine((t) => !t.endDate || t.endDate >= t.startDate, { path: ['endDate'] });
-const one = z.object({ id: z.string(), startsOn: checkbox });
+const one = z.object({ id: z.string() });
 
 export const actions: Actions = {
 	save: async ({ request }) => {
@@ -54,12 +55,6 @@ export const actions: Actions = {
 			(!fields.unit && fields.dose > 0);
 		if (isMissing) return fail(400, { field: 'dose', message: m.error_check_fields() });
 		service.saveTreatment(db, pet.id, id, fields, today());
-	},
-	startsOn: async ({ request }) => {
-		const { data, problem } = readForm(one, await request.formData());
-		if (problem) return problem;
-		const { db, pet } = requirePet();
-		service.setTreatmentStartsOn(db, pet.id, data.id, data.startsOn);
 	},
 	extend: async ({ request }) => {
 		const { data, problem } = readForm(one, await request.formData());

@@ -21,18 +21,18 @@ test('creates the first user, the cat and the defaults', async ({ page, context,
 	await expect(page.getByText('Micio, ')).toBeVisible();
 
 	await page.getByRole('link', { name: 'Predefiniti' }).click();
-	const addFood = async (name: string, grams: string, time: string) => {
+	const addFood = async (name: string, grams: string, time: string, isTicked = true) => {
 		await page.getByRole('button', { name: 'Aggiungi: cibo' }).click();
 		await page.getByLabel('Nome del cibo').fill(name);
 		await page.getByLabel('Grammi').fill(grams);
 		await page.getByLabel('Ora').fill(time);
+		if (!isTicked) await page.getByRole('radio', { name: 'Da spuntare' }).check();
 		await page.getByRole('button', { name: 'Salva' }).click();
 		await expect(page.getByLabel('Nome del cibo')).toHaveCount(0);
 	};
 	await addFood('Umido pollo', '85', '08:00');
 	await addFood('Crocchette', '30', '19:30');
-	await addFood('Snack dentale', '5', '16:00');
-	await page.getByRole('switch', { name: 'Snack dentale' }).click();
+	await addFood('Snack dentale', '5', '16:00', false);
 	await expect(page.getByRole('switch', { name: 'Snack dentale' })).not.toBeChecked();
 
 	await page.getByRole('button', { name: 'Aggiungi: note' }).click();

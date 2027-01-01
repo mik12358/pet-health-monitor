@@ -15,6 +15,8 @@ export type MealFields = {
 	grams: number;
 	moment: string | null;
 };
+/** Left out, an edited default keeps what it has. */
+type StartsOn = { startsOn?: boolean };
 
 /**
  * Finds a food by name, whatever its capitals, or adds it. The kind belongs to the food, so
@@ -105,13 +107,24 @@ export function addNote(db: Db, petId: string, text: string, startsOn: boolean) 
 const isReplaced = ({ validTo }: { validTo: LocalDate | null }, today: LocalDate) =>
 	validTo !== null && validTo < today;
 
-export function editMeal(db: Db, petId: string, id: string, fields: MealFields, today: LocalDate) {
+export function editMeal(
+	db: Db,
+	petId: string,
+	id: string,
+	fields: MealFields & StartsOn,
+	today: LocalDate
+) {
 	db.transaction((tx) => {
 		const mine = and(eq(defaultMeal.id, id), eq(defaultMeal.petId, petId));
 		const old = tx.select().from(defaultMeal).where(mine).get();
 		if (!old || isReplaced(old, today)) return;
 		const { id: foodId } = findOrAddFood(tx as unknown as Db, fields.food, fields.kind);
-		const values = { foodId, grams: fields.grams, moment: fields.moment };
+		const values = {
+			foodId,
+			grams: fields.grams,
+			moment: fields.moment,
+			startsOn: fields.startsOn ?? old.startsOn
+		};
 		// Today follows a new time also where the meal is recorded already.
 		if (fields.moment !== old.moment) {
 			tx.update(meal)
@@ -129,7 +142,7 @@ export function editMeal(db: Db, petId: string, id: string, fields: MealFields, 
 			.run();
 		const next = tx
 			.insert(defaultMeal)
-			.values({ petId, ...values, startsOn: old.startsOn, validFrom: today })
+			.values({ petId, ...values, validFrom: today })
 			.returning()
 			.get();
 		// What is already recorded today now belongs to the new version.
@@ -140,13 +153,20 @@ export function editMeal(db: Db, petId: string, id: string, fields: MealFields, 
 	});
 }
 
-export function editNote(db: Db, petId: string, id: string, text: string, today: LocalDate) {
+export function editNote(
+	db: Db,
+	petId: string,
+	id: string,
+	fields: { text: string } & StartsOn,
+	today: LocalDate
+) {
 	db.transaction((tx) => {
 		const mine = and(eq(defaultNote.id, id), eq(defaultNote.petId, petId));
 		const old = tx.select().from(defaultNote).where(mine).get();
 		if (!old || isReplaced(old, today)) return;
+		const values = { text: fields.text, startsOn: fields.startsOn ?? old.startsOn };
 		if (old.validFrom === today) {
-			tx.update(defaultNote).set({ text }).where(mine).run();
+			tx.update(defaultNote).set(values).where(mine).run();
 			return;
 		}
 		tx.update(defaultNote)
@@ -155,7 +175,7 @@ export function editNote(db: Db, petId: string, id: string, text: string, today:
 			.run();
 		const next = tx
 			.insert(defaultNote)
-			.values({ petId, text, startsOn: old.startsOn, validFrom: today })
+			.values({ petId, ...values, validFrom: today })
 			.returning()
 			.get();
 		tx.update(dayNote)

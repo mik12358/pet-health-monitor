@@ -19,6 +19,11 @@ export const checkbox = z
 	.string()
 	.optional()
 	.transform((value) => value === 'on' || value === 'true');
+/** Nothing when the form does not ask, as on a page opened before an update. */
+export const optionalSwitch = z
+	.enum(['true', 'false'])
+	.optional()
+	.transform((value) => (value ? value === 'true' : undefined));
 export const localDateField = z.string().refine(isLocalDate);
 export const optionalDate = z
 	.string()

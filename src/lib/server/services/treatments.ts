@@ -1,6 +1,7 @@
 import { and, asc, between, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 import { daysBetween, plannedTimes, progress, scheduleOn } from '#lib/domain/cycle.js';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
+import type { TodayMode } from '#lib/domain/options.js';
 import type { Db } from '../db/connect.js';
 import { doseLog, medication, treatment, treatmentSchedule } from '../db/schema.js';
 
@@ -15,6 +16,8 @@ export type TreatmentFields = {
 	startDate: LocalDate;
 	endDate: LocalDate | null;
 	notes: string | null;
+	/** Left out, a treatment keeps what it has, and a new one is selected. */
+	inToday?: TodayMode;
 };
 
 export function listMedications(db: Db) {
@@ -43,6 +46,7 @@ export function treatments(db: Db, petId: string, period?: { start: LocalDate; e
 			kind: medication.kind,
 			unit: medication.unit,
 			startsOn: treatment.startsOn,
+			asNeeded: treatment.asNeeded,
 			startDate: treatment.startDate,
 			endDate: treatment.endDate,
 			notes: treatment.notes
@@ -80,8 +84,8 @@ export function treatments(db: Db, petId: string, period?: { start: LocalDate; e
 
 type Treatment = ReturnType<typeof treatments>[number];
 
-/** A treatment without an end that starts off is given only when needed: no dose is expected. */
-const onlyWhenNeeded = (t: Pick<Treatment, 'startsOn' | 'endDate'>) => !t.startsOn && !t.endDate;
+const todayMode = (t: Pick<Treatment, 'startsOn' | 'asNeeded'>): TodayMode =>
+	t.asNeeded ? 'as_needed' : t.startsOn ? 'selected' : 'to_confirm';
 
 /** The doses from `start` to `end`: given, skipped, and planned but not recorded before `today`. */
 export function countDoses(t: Treatment, start: LocalDate, end: LocalDate, today: LocalDate) {
@@ -92,7 +96,7 @@ export function countDoses(t: Treatment, start: LocalDate, end: LocalDate, today
 	const limits = [end, addDays(today, -1), t.endDate ?? end].sort();
 	const first = start > t.startDate ? start : t.startDate;
 	let missing = 0;
-	for (let i = 0; i <= daysBetween(first, limits[0]) && !onlyWhenNeeded(t); i++) {
+	for (let i = 0; i <= daysBetween(first, limits[0]) && !t.asNeeded; i++) {
 		const date = addDays(first, i);
 		missing += plannedTimes(t, scheduleOn(t.schedules, date), date).filter(
 			(slot) => !recorded.has(`${date} ${slot}`)
@@ -107,6 +111,7 @@ export function overview(db: Db, petId: string, today: LocalDate) {
 		const { dose, times, everyDays } = schedules[schedules.length - 1];
 		return {
 			...t,
+			inToday: todayMode(t),
 			dose,
 			times,
 			everyDays,
@@ -141,7 +146,7 @@ export function dosesOn(db: Db, petId: string, date: LocalDate, confirmed: boole
 					unit: t.unit,
 					dose: saved?.dose ?? schedule.dose,
 					progress: progress(t, date),
-					whenNeeded: onlyWhenNeeded(t),
+					whenNeeded: t.asNeeded,
 					state
 				};
 			});
@@ -163,7 +168,7 @@ export function setDose(
 	);
 	const source = db.select().from(treatment).where(eq(treatment.id, treatmentId)).get();
 	if (!known || !source) return false;
-	if (!taken && onlyWhenNeeded(source)) {
+	if (!taken && source.asNeeded) {
 		db.delete(doseLog)
 			.where(
 				and(eq(doseLog.treatmentId, treatmentId), eq(doseLog.date, date), eq(doseLog.slot, slot))
@@ -259,9 +264,15 @@ export function saveTreatment(
 ) {
 	return db.transaction((tx) => {
 		const inside = tx as unknown as Db;
-		const { name, kind, unit, dose, times, everyDays, startDate, endDate, notes } = fields;
+		const { name, kind, unit, dose, times, everyDays, startDate, endDate, notes, inToday } = fields;
 		const medicationId = findOrAddMedication(inside, { name, kind, unit }).id;
-		const values = { medicationId, startDate, endDate, notes };
+		const values = {
+			medicationId,
+			startDate,
+			endDate,
+			notes,
+			...(inToday && { startsOn: inToday === 'selected', asNeeded: inToday === 'as_needed' })
+		};
 		const plan = { dose, times, everyDays };
 		if (!id) {
 			const added = tx
@@ -309,10 +320,6 @@ export function saveTreatment(
 }
 
 const mine = (petId: string, id: string) => and(eq(treatment.id, id), eq(treatment.petId, petId));
-
-export function setTreatmentStartsOn(db: Db, petId: string, id: string, startsOn: boolean) {
-	db.update(treatment).set({ startsOn }).where(mine(petId, id)).run();
-}
 
 /** Moves the last day forward, for example after a skipped dose. */
 export function extendTreatment(db: Db, petId: string, id: string, days: number) {

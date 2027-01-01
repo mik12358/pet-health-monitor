@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkbox, mealFields, requiredText } from '#lib/fields.js';
+import { checkbox, mealFields, optionalSwitch, requiredText } from '#lib/fields.js';
 import { episodeTypeOf } from '#lib/labels.js';
 import { readForm } from '#lib/server/forms.js';
 import * as defaults from '#lib/server/services/defaults.js';
@@ -17,8 +17,12 @@ export const load: PageServerLoad = () => {
 	};
 };
 
-const meal = z.object({ id: z.string().optional(), ...mealFields });
-const note = z.object({ id: z.string().optional(), text: requiredText(200) });
+const meal = z.object({ id: z.string().optional(), ...mealFields, startsOn: optionalSwitch });
+const note = z.object({
+	id: z.string().optional(),
+	text: requiredText(200),
+	startsOn: optionalSwitch
+});
 const episode = z.object({ type: requiredText(60) });
 const item = z.object({ id: z.string(), type: z.enum(['meal', 'note']), startsOn: checkbox });
 
@@ -29,14 +33,14 @@ export const actions: Actions = {
 		const { db, pet } = requirePet();
 		const { id, ...fields } = data;
 		if (id) defaults.editMeal(db, pet.id, id, fields, today());
-		else defaults.addMeal(db, pet.id, { ...fields, startsOn: true });
+		else defaults.addMeal(db, pet.id, { ...fields, startsOn: fields.startsOn ?? true });
 	},
 	note: async ({ request }) => {
 		const { data, problem } = readForm(note, await request.formData());
 		if (problem) return problem;
 		const { db, pet } = requirePet();
-		if (data.id) defaults.editNote(db, pet.id, data.id, data.text, today());
-		else defaults.addNote(db, pet.id, data.text, true);
+		if (data.id) defaults.editNote(db, pet.id, data.id, data, today());
+		else defaults.addNote(db, pet.id, data.text, data.startsOn ?? true);
 	},
 	episode: async ({ request }) => {
 		const { data, problem } = readForm(episode, await request.formData());

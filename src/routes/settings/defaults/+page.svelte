@@ -3,6 +3,7 @@
 	import FormMessage from '#lib/components/FormMessage.svelte';
 	import MealFields from '#lib/components/MealFields.svelte';
 	import StartsOnSwitch from '#lib/components/StartsOnSwitch.svelte';
+	import TodayChoice from '#lib/components/TodayChoice.svelte';
 	import SettingsHeader from '#lib/components/SettingsHeader.svelte';
 	import { episodeLabels, labelOf, momentLabels } from '#lib/labels.js';
 	import { resolve } from '$app/paths';
@@ -167,6 +168,14 @@
 		{@attach enhance(closeWhenSaved)}
 	>
 		<MealFields foods={data.foods} values={item} />
+		<TodayChoice
+			name="startsOn"
+			value={String(item?.startsOn ?? true)}
+			choices={[
+				{ value: 'true', label: m.food_selected(), text: m.food_selected_text() },
+				{ value: 'false', label: m.food_to_confirm(), text: m.food_to_confirm_text() }
+			]}
+		/>
 		{@render buttons('meal', item?.id)}
 	</form>
 {/snippet}
@@ -182,6 +191,14 @@
 			{m.default_note()}
 			<input class="field" name="text" required maxlength="200" value={item?.text ?? ''} />
 		</label>
+		<TodayChoice
+			name="startsOn"
+			value={String(item?.startsOn ?? true)}
+			choices={[
+				{ value: 'true', label: m.note_selected(), text: m.note_selected_text() },
+				{ value: 'false', label: m.note_to_confirm(), text: m.note_to_confirm_text() }
+			]}
+		/>
 		{@render buttons('note', item?.id)}
 	</form>
 {/snippet}
