@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+	xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+	xmlns:xhtml="http://www.w3.org/1999/xhtml"
+>
+	<url>
+		<loc>https://mik12358.github.io/pet-health-monitor/</loc>
+		<xhtml:link rel="alternate" hreflang="en" href="https://mik12358.github.io/pet-health-monitor/" />
+		<xhtml:link rel="alternate" hreflang="it" href="https://mik12358.github.io/pet-health-monitor/it/" />
+		<xhtml:link rel="alternate" hreflang="x-default" href="https://mik12358.github.io/pet-health-monitor/" />
+	</url>
+	<url>
+		<loc>https://mik12358.github.io/pet-health-monitor/it/</loc>
+		<xhtml:link rel="alternate" hreflang="en" href="https://mik12358.github.io/pet-health-monitor/" />
+		<xhtml:link rel="alternate" hreflang="it" href="https://mik12358.github.io/pet-health-monitor/it/" />
+		<xhtml:link rel="alternate" hreflang="x-default" href="https://mik12358.github.io/pet-health-monitor/" />
+	</url>
+</urlset>
