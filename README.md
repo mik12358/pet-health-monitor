@@ -5,6 +5,7 @@
 Pet health monitor is a web app for anyone who looks after a cat, above all one that needs medicines or a special diet. You keep the diary from your phone or your computer, in English or Italian. The app turns it into charts, a history and a PDF report. It runs in Docker on a server at home, and the diary stays there.
 
 [**Get started**](#get-started) ·
+[Website](https://mik12358.github.io/pet-health-monitor/) ·
 [Import your old diary](#import-and-export) ·
 [Backups](#data-and-backups) ·
 [Versione italiana](README.it.md)
@@ -13,11 +14,11 @@ Pet health monitor is a web app for anyone who looks after a cat, above all one 
 
 The app is free. If it helps you take care of your cat, a coffee helps keep it going. ☕
 
-![Today on a computer: meals and medicines on the left, pee, poop, weight, notes and episodes on the right](docs/images/today-computer-en.png)
+![Today on a computer: medicines, pee, poop, weight, notes and episodes on the left, meals on the right](docs/images/today-computer-en.png)
 
-| Today                                                                                        | Treatments                                                                                 | Charts                                                                                     | History                                                                                 |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| ![Today on a phone, with the meals and medicines of the day](docs/images/today-phone-en.png) | ![Treatments, with the day reached and the days left](docs/images/treatments-phone-en.png) | ![Charts, with the weight above the periods of treatment](docs/images/charts-phone-en.png) | ![History, with a calendar of the month and its days](docs/images/history-phone-en.png) |
+| Today                                                                                                    | Treatments                                                                                 | Charts                                                                                     | History                                                                                 |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| ![Today on a phone, with the medicines, pee, poop and weight of the day](docs/images/today-phone-en.png) | ![Treatments, with the day reached and the days left](docs/images/treatments-phone-en.png) | ![Charts, with the weight above the periods of treatment](docs/images/charts-phone-en.png) | ![History, with a calendar of the month and its days](docs/images/history-phone-en.png) |
 
 _Mochi and all the data in these pictures are made up._
 

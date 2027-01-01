@@ -5,6 +5,7 @@
 Pet health monitor è un'app web per chi si prende cura di un gatto, soprattutto se ha bisogno di medicine o di una dieta speciale. Il diario si tiene dal telefono o dal PC, in italiano o in inglese. L'app lo trasforma in grafici, storico e report PDF. Funziona con Docker su un server di casa, e il diario resta lì.
 
 [**Per iniziare**](#per-iniziare) ·
+[Sito](https://mik12358.github.io/pet-health-monitor/it/) ·
 [Importa il vecchio diario](#import-ed-export) ·
 [Backup](#dati-e-backup) ·
 [English version](README.md)
@@ -13,11 +14,11 @@ Pet health monitor è un'app web per chi si prende cura di un gatto, soprattutto
 
 L'app è gratuita. Se ti aiuta a prenderti cura del tuo gatto, un caffè aiuta a portarla avanti. ☕
 
-![Oggi sul PC: pasti e medicine a sinistra, pipì, cacche, peso, note ed episodi a destra](docs/images/today-computer-it.png)
+![Oggi sul PC: medicine, pipì, cacche, peso, note ed episodi a sinistra, pasti a destra](docs/images/today-computer-it.png)
 
-| Oggi                                                                                           | Cure                                                                                       | Grafici                                                                          | Storico                                                                                  |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| ![Oggi sul telefono, con i pasti e le medicine della giornata](docs/images/today-phone-it.png) | ![Cure, con il giorno raggiunto e quelli che mancano](docs/images/treatments-phone-it.png) | ![Grafici, con il peso sopra i periodi di cura](docs/images/charts-phone-it.png) | ![Storico, con il calendario del mese e i suoi giorni](docs/images/history-phone-it.png) |
+| Oggi                                                                                                               | Cure                                                                                       | Grafici                                                                          | Storico                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| ![Oggi sul telefono, con le medicine, le pipì, le cacche e il peso della giornata](docs/images/today-phone-it.png) | ![Cure, con il giorno raggiunto e quelli che mancano](docs/images/treatments-phone-it.png) | ![Grafici, con il peso sopra i periodi di cura](docs/images/charts-phone-it.png) | ![Storico, con il calendario del mese e i suoi giorni](docs/images/history-phone-it.png) |
 
 _Mochi e tutti i dati di queste immagini sono inventati._
 
