@@ -20,10 +20,10 @@
 	const colors = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-other)'];
 	const missing = { name: m.not_recorded(), color: 'var(--line)' };
 
-	const number = (value: number | null, digits = 1) =>
-		value === null
-			? '–'
-			: new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
+	const oneDecimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+	const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+	const number = (value: number | null, format = oneDecimal) =>
+		value === null ? '–' : format.format(value);
 	const link = (date: string) => `${resolve('/')}?date=${date}`;
 	/** A day with a link, or a week with its two ends. */
 	const place = ({ start, end }: Bucket) =>
@@ -91,7 +91,7 @@
 		...place(charts.buckets[i]),
 		rows: foodKinds.map((kind, layer) => ({
 			name: `${kindLabels[kind]()} (g)`,
-			value: number(charts.food[i]?.[layer] ?? null, 0),
+			value: number(charts.food[i]?.[layer] ?? null, whole),
 			color: colors[layer]
 		}))
 	});

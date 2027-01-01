@@ -15,11 +15,17 @@
 
 	const pet = $derived(data.pet);
 	let editing = $state<string>(); // the id of a condition, or "new"
-	const failed = $derived(form && 'message' in form ? form.message : undefined);
+	/** The answer to an earlier form. It no longer matters once another one is opened. */
+	let old = $state.raw<PageProps['form']>();
+	function open(key?: string) {
+		editing = key;
+		old = form;
+	}
+	const failed = $derived(form && form !== old && 'message' in form ? form.message : undefined);
 	// The answer goes under the form that was sent.
 	const problem = $derived(editing ? undefined : failed);
 	const conditionProblem = $derived(editing ? failed : undefined);
-	const done = $derived(form && 'done' in form ? form.done : undefined);
+	const done = $derived(form && form !== old && 'done' in form ? form.done : undefined);
 	let preview = $state<string>();
 	const neutered = $derived(pet?.neutered === true ? 'yes' : pet?.neutered === false ? 'no' : '');
 </script>
@@ -126,7 +132,7 @@
 									</p>
 									{#if item.notes}<p class="mt-1 whitespace-pre-line">{item.notes}</p>{/if}
 								</div>
-								<button class="button-quiet" onclick={() => (editing = item.id)}>{m.edit()}</button>
+								<button class="button-quiet" onclick={() => open(item.id)}>{m.edit()}</button>
 							</div>
 						{/if}
 					</li>
@@ -135,7 +141,7 @@
 			{#if editing === 'new'}
 				<div class="mt-4">{@render conditionForm()}</div>
 			{:else}
-				<button class="button-quiet mt-3 -ml-3" onclick={() => (editing = 'new')}>
+				<button class="button-quiet mt-3 -ml-3" onclick={() => open('new')}>
 					{m.condition_add()}
 				</button>
 			{/if}
@@ -184,7 +190,7 @@
 		<FormMessage message={conditionProblem} />
 		<div class="flex gap-2">
 			<button class="button">{m.save()}</button>
-			<button type="button" class="button-quiet" onclick={() => (editing = undefined)}>
+			<button type="button" class="button-quiet" onclick={() => open()}>
 				{m.cancel()}
 			</button>
 			{#if item}

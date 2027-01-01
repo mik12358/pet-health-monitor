@@ -148,3 +148,18 @@ it('remembers the latest weight before the day', () => {
 		lastWeight: { grams: 4150, date: '2027-01-05' }
 	});
 });
+
+it('changes a default once when its form is sent twice', () => {
+	const fields = { food: 'Twice', kind: 'wet' as const, grams: 80, moment: '08:00' };
+	const meal = defaults.addMeal(db, petId, { ...fields, startsOn: true });
+	const note = defaults.addNote(db, petId, 'Fountain', true);
+	for (let i = 0; i < 2; i++) {
+		defaults.editMeal(db, petId, meal.id, { ...fields, grams: 90 }, '2027-01-13');
+		defaults.editNote(db, petId, note.id, 'Clean fountain', '2027-01-13');
+	}
+	const today = days.getDay(db, petId, '2027-01-13');
+	expect(today.meals.filter(({ food }) => food === 'Twice').map(({ offered }) => offered)).toEqual([
+		90
+	]);
+	expect(today.notes.filter(({ text }) => /fountain/i.test(text))).toHaveLength(1);
+});

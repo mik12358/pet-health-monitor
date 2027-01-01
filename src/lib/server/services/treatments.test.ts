@@ -90,6 +90,17 @@ describe('editing', () => {
 		expect(doses(TODAY)).toEqual(['08:00 Antibiotic 0.5 recorded', '09:00 Antibiotic 1 suggested']);
 	});
 
+	it('moves a dose given today to the new time, instead of suggesting it again', () => {
+		service.setDose(db, petId, '2027-01-12', id, '08:00', true);
+		service.setDose(db, petId, TODAY, id, '08:00', true);
+		service.saveTreatment(db, petId, id, { ...base, times: ['09:00', '20:00'] }, TODAY);
+		expect(doses('2027-01-12')[0]).toBe('08:00 Antibiotic 0.5 recorded');
+		expect(doses(TODAY)).toEqual([
+			'09:00 Antibiotic 0.5 recorded',
+			'20:00 Antibiotic 0.5 suggested'
+		]);
+	});
+
 	it('corrects the whole plan while nothing is recorded', () => {
 		service.saveTreatment(db, petId, id, { ...base, dose: 1 }, TODAY);
 		expect(doses('2027-01-10')[0]).toBe('08:00 Antibiotic 1 suggested');

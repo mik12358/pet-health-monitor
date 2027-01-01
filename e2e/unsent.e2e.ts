@@ -70,3 +70,22 @@ test('damaged data on the device does not stop the app', async ({ page }) => {
 	await sent;
 	await page.evaluate(() => localStorage.removeItem('record:1'));
 });
+
+test('a note keeps its spaces and new lines while it is written', async ({ page }) => {
+	await page.goto('/');
+	const note = page.getByLabel('Scrivi una nota');
+	const before = await note.inputValue();
+	const saved = () => page.waitForResponse((r) => r.url().endsWith('/api/record') && r.ok());
+	await note.fill('');
+	for (const text of ['Prima ', 'seconda\n']) {
+		const answer = saved();
+		await note.pressSequentially(text);
+		await answer;
+		await expect.poll(() => waiting(page)).toBe(0);
+	}
+	await note.pressSequentially('terza');
+	await expect(note).toHaveValue('Prima seconda\nterza');
+	await note.fill(before);
+	await note.blur();
+	await expect.poll(() => waiting(page)).toBe(0);
+});

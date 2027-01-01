@@ -48,6 +48,7 @@ const MARGIN = 36;
 const WIDTH = 595.28 - 2 * MARGIN; // of the text on an A4 page
 const GAP = 16;
 const HALF = (WIDTH - GAP) / 2;
+const DATE = 60; // the width of a column of dates
 const MISSING = '–';
 const series = ['series-1', 'series-2', 'series-3', 'series-other'] as const;
 const seriesColors = series.map((name) => `var(--${name})`);
@@ -118,7 +119,7 @@ export function report(db: Db, pet: Pet, months: Month[], today: LocalDate): TDo
 				style: 'small'
 			},
 			...(profile.length ? [heading(m.section_profile()), { ul: profile }] : []),
-			...treatmentSection(db, pet, data, today, show),
+			...treatmentSection(db, pet, data, show),
 			...(data.length > 1 ? comparison(db, pet, data, today, locale) : []),
 			...data.flatMap((month, i) => monthSection(month, data.length > 1 || i > 0, locale))
 		]
@@ -127,8 +128,15 @@ export function report(db: Db, pet: Pet, months: Month[], today: LocalDate): TDo
 
 const heading = (text: string): Content => ({ text, style: 'heading', headlineLevel: 1 });
 
-/** A table with thin lines whose titles come back on every page. */
-function table(widths: (string | number)[], titles: string[], rows: TableCell[][]): Content {
+/** The width of each column that gets an equal part of what `fixed` ones leave, padding aside. */
+const share = (fixed: number[], count = 1) =>
+	(WIDTH - fixed.reduce((a, b) => a + b, 0) - (fixed.length + count) * 8 + 4) / count;
+
+/**
+ * A table with thin lines whose titles come back on every page. Every width is a number, because a
+ * flexible column grows with a long word, such as an address, and pushes the others off the page.
+ */
+function table(widths: number[], titles: string[], rows: TableCell[][]): Content {
 	return {
 		table: {
 			headerRows: 1,
@@ -153,17 +161,12 @@ function treatmentSection(
 	db: Db,
 	pet: Pet,
 	data: MonthData[],
-	today: LocalDate,
 	show: (date: LocalDate) => string
 ): Content[] {
-	// A treatment can fall between two chosen months, so each month is asked on its own.
-	const plans = new Map(
-		data
-			.flatMap(({ start, end }) => treatmentPlans(db, pet, { start, end, today }, show))
-			.map((plan) => [plan.treatment.id, plan])
-	);
-	if (!plans.size) return [];
-	const rows = [...plans.values()].map(({ name, plan, from, to, notes }) => [
+	// A treatment can fall between two chosen months, so each month is a period of its own.
+	const plans = treatmentPlans(db, pet, data, show);
+	if (!plans.length) return [];
+	const rows = plans.map(({ name, plan, from, to, notes }) => [
 		{ text: name, bold: true },
 		plan,
 		from,
@@ -171,7 +174,8 @@ function treatmentSection(
 		notes
 	]);
 	const titles = [m.md_medicine(), m.dose(), m.export_start(), m.export_end(), m.notes()];
-	return [heading(m.section_treatments()), table(['*', '*', 'auto', 'auto', '*'], titles, rows)];
+	const text = share([DATE, DATE], 3);
+	return [heading(m.section_treatments()), table([text, text, DATE, DATE, text], titles, rows)];
 }
 
 function comparison(
@@ -218,7 +222,7 @@ function comparison(
 	);
 	return [
 		heading(m.pdf_compare()),
-		table([68, 44, 40, 44, 44, 60, '*', 50], titles, rows),
+		table([68, 44, 40, 44, 44, 60, share([68, 44, 40, 44, 44, 60, 50]), 50], titles, rows),
 		...(weight.some((grams) => grams !== null)
 			? [{ ...weightChart({ ...whole, weight }, locale), margin: [0, 16, 0, 0] } as Content]
 			: [])
@@ -415,7 +419,7 @@ function diary({ start, end, days }: MonthData, locale: Locale): Content {
 	}
 	gap(next, end);
 	return table(
-		[34, 138, 110, 24, 34, 28, '*'],
+		[34, 138, 110, 24, 34, 28, share([34, 138, 110, 24, 34, 28])],
 		[
 			m.pdf_day(),
 			m.csv_medicines(),

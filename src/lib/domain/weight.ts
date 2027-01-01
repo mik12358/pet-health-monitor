@@ -1,3 +1,9 @@
+import { perLocale } from './per-locale.js';
+
+const kilograms = perLocale(
+	(locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 3 })
+);
+
 /** Reads kilograms typed with a comma or a point, and returns grams. Null when it makes no sense. */
 export function parseWeight(text: string): number | null {
 	const clean = text.trim().replace(',', '.');
@@ -6,9 +12,5 @@ export function parseWeight(text: string): number | null {
 	return grams >= 50 && grams <= 30_000 ? grams : null;
 }
 
-export function formatWeight(grams: number, locale: string): string {
-	return new Intl.NumberFormat(locale, {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 3
-	}).format(grams / 1000);
-}
+export const formatWeight = (grams: number, locale: string) =>
+	kilograms(locale).format(grams / 1000);

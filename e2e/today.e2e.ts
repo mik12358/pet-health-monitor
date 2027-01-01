@@ -122,3 +122,31 @@ test('shows two columns on a computer', async ({ page }) => {
 	expect(pee!.x).toBeGreaterThan(meals!.x + 300);
 	expect(Math.abs(pee!.y - meals!.y)).toBeLessThan(20);
 });
+
+test('shows what is wrong only where it is wrong', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: /Modifica quantità di Umido pollo/ }).click();
+	await page.getByLabel('Grammi mangiati').fill('abc');
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByRole('alert')).toHaveCount(1);
+	await page.getByRole('button', { name: /Modifica quantità di Crocchette/ }).click();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+
+	// A wrong weight is not saved, so it keeps its message whatever else is opened.
+	await page.getByLabel('Peso').fill('420');
+	await page.getByLabel('Peso').press('Enter');
+	await page.getByRole('button', { name: /Modifica quantità di Umido pollo/ }).click();
+	await expect(page.getByRole('alert')).toHaveCount(1);
+	await expect(page.getByLabel('Peso')).toHaveValue('420');
+
+	await page.goto('/treatments');
+	await page.getByRole('button', { name: 'Aggiungi cura' }).click();
+	await page.getByLabel('Nome').fill('Prova');
+	await page.getByLabel('Unità').fill('ml');
+	await page.getByLabel('Dose').fill('abc');
+	await page.getByRole('button', { name: 'Salva' }).click();
+	await expect(page.getByRole('alert')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Annulla' }).click();
+	await page.getByRole('button', { name: 'Aggiungi cura' }).click();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});

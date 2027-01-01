@@ -14,7 +14,14 @@
 	type Item = PageProps['data']['treatments'][number];
 	const locale = getLocale();
 	let editing = $state<string>(); // the id of a treatment, or "new"
-	const close = () => (editing = undefined);
+	/** The answer to an earlier form. It no longer matters once another one is opened. */
+	let old = $state.raw<PageProps['form']>();
+	const message = $derived(form === old ? undefined : form?.message);
+	function open(key?: string) {
+		editing = key;
+		old = form;
+	}
+	const close = () => open();
 
 	const groups = $derived(
 		[
@@ -52,14 +59,9 @@
 
 <div class="mt-4 max-w-3xl">
 	{#if editing === 'new'}
-		<TreatmentForm
-			medications={data.medications}
-			today={data.today}
-			message={form?.message}
-			onclose={close}
-		/>
+		<TreatmentForm medications={data.medications} today={data.today} {message} onclose={close} />
 	{:else}
-		<button class="button" onclick={() => (editing = 'new')}>
+		<button class="button" onclick={() => open('new')}>
 			<Icon name="plus" />{m.treatment_add()}
 		</button>
 	{/if}
@@ -75,7 +77,7 @@
 								{item}
 								medications={data.medications}
 								today={data.today}
-								message={form?.message}
+								{message}
 								onclose={close}
 							/>
 						{:else}
@@ -115,11 +117,7 @@
 	{/if}
 	{#if item.notes}<p class="mt-2 whitespace-pre-line">{item.notes}</p>{/if}
 	<div class="-ml-3 flex flex-wrap">
-		<button
-			class="button-quiet"
-			aria-label="{m.edit()}: {item.name}"
-			onclick={() => (editing = item.id)}
-		>
+		<button class="button-quiet" aria-label="{m.edit()}: {item.name}" onclick={() => open(item.id)}>
 			{m.edit()}
 		</button>
 		{#if item.endDate}

@@ -76,7 +76,7 @@ export function chartData(
 		);
 	});
 
-	const inPeriod = treatments(db, petId).filter(
+	const inPeriod = treatments(db, petId, { start, end }).filter(
 		(t) => t.startDate <= end && (!t.endDate || t.endDate >= start)
 	);
 	const notes = new Map<string, number>();

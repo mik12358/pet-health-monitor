@@ -58,9 +58,17 @@
 		[...day.meals, ...day.doses, ...day.notes].filter((item) => item.state === 'suggested').length
 	);
 
-	let problem = $state<Problem | undefined>(untrack(() => initialProblem));
-	let wrongWeight = $state<string>(); // stays in its field, to be corrected
+	const first = untrack(() => initialProblem);
+	/** What is wrong in the open form. */
+	let problem = $state(first?.field === 'weight' ? undefined : first);
+	/** A weight that makes no sense stays in its field, to be corrected. */
+	let wrongWeight = $state<{ text?: string; message: string } | undefined>(
+		first?.field === 'weight' ? first : undefined
+	);
 	let editing = $state<string>(); // the key of a meal, "meal" or "episode" for a new one
+	// The note as it is being written. What is saved has no spaces around it, and showing that at once
+	// would take away the space or the new line before the next word.
+	let writing = $state<string>();
 
 	/** Records a form here instead of loading a page. The action is in its address, as "?/name". */
 	function submit(event: SubmitEvent) {
@@ -70,9 +78,11 @@
 		const submitter = event.submitter as HTMLButtonElement | null;
 		const address = submitter?.getAttribute('formaction') ?? form.getAttribute('action') ?? '';
 		const { date, ...fields } = Object.fromEntries(new FormData(form)) as Record<string, string>;
-		problem = outbox.add({ date, action: address.slice(2) as RecordAction, fields });
-		wrongWeight = problem?.field === 'weight' ? fields.weight : undefined;
-		if (!problem && form.hasAttribute('data-closes')) close();
+		const action = address.slice(2) as RecordAction;
+		const wrong = outbox.add({ date, action, fields });
+		if (action === 'weight') wrongWeight = wrong && { text: fields.weight, message: wrong.message };
+		else problem = wrong;
+		if (!wrong && form.hasAttribute('data-closes')) close();
 	}
 
 	/** Leaves a field that saves itself. A phone keeps it active when a button is tapped or the app closes. */
@@ -88,6 +98,12 @@
 		settle();
 		const fields = { type, time: now(), severity: '', notes: '' };
 		problem = outbox.add({ date: day.date, action: 'episode', fields });
+	}
+
+	/** Opens a form, or closes it if it is open. What was wrong in another one no longer matters. */
+	function toggleForm(key: string) {
+		editing = editing === key ? undefined : key;
+		problem = undefined;
 	}
 
 	/** Closes the open form and puts the focus back on the button that opened it. */
@@ -191,7 +207,7 @@
 								aria-label={m.amounts_edit({ food: `${item.food}, ${mealDetail(item)}` })}
 								id="edit-{item.key}"
 								aria-expanded={editing === item.key}
-								onclick={() => (editing = editing === item.key ? undefined : item.key)}
+								onclick={() => toggleForm(item.key)}
 							>
 								<span class={['block font-semibold', item.state === 'off' && 'text-muted']}>
 									{item.food}
@@ -218,7 +234,7 @@
 					{@render formButtons()}
 				</form>
 			{:else}
-				<button class="button-quiet mt-2 -ml-3" id="edit-meal" onclick={() => (editing = 'meal')}>
+				<button class="button-quiet mt-2 -ml-3" id="edit-meal" onclick={() => toggleForm('meal')}>
 					<Icon name="plus" />{m.meal_add()}
 				</button>
 			{/if}
@@ -289,13 +305,13 @@
 						inputmode="decimal"
 						autocomplete="off"
 						maxlength="7"
-						aria-invalid={problem?.field === 'weight'}
-						value={wrongWeight ?? (day.weight ? formatWeight(day.weight, locale) : '')}
+						aria-invalid={!!wrongWeight}
+						value={wrongWeight?.text ?? (day.weight ? formatWeight(day.weight, locale) : '')}
 						onchange={(event) => event.currentTarget.form?.requestSubmit()}
 					/>
 					<span class="font-semibold">kg</span>
 				</label>
-				{#if problem?.field === 'weight'}<FormMessage message={problem.message} />{/if}
+				<FormMessage message={wrongWeight?.message} />
 			</form>
 		</div>
 
@@ -332,8 +348,12 @@
 					maxlength="5000"
 					aria-label={m.free_note()}
 					placeholder={m.free_note()}
-					value={day.freeNote}
-					oninput={(event) => saveNote(event.currentTarget, 1000)}
+					value={writing ?? day.freeNote}
+					oninput={(event) => {
+						writing = event.currentTarget.value;
+						saveNote(event.currentTarget, 1000);
+					}}
+					onblur={() => (writing = undefined)}
 					onchange={(event) => {
 						clearTimeout(typing);
 						event.currentTarget.form?.requestSubmit();
@@ -369,7 +389,7 @@
 								id="edit-{item.id}"
 								aria-label="{m.edit()}: {name} {detail || m.episode_details()}"
 								aria-expanded={editing === item.id}
-								onclick={() => (editing = editing === item.id ? undefined : item.id)}
+								onclick={() => toggleForm(item.id)}
 							>
 								<span class="block font-semibold">{name}</span>
 								<span class="block text-sm text-muted">
@@ -387,7 +407,7 @@
 				<button
 					class="button-quiet -ml-3 self-start"
 					id="edit-episode"
-					onclick={() => (editing = 'episode')}
+					onclick={() => toggleForm('episode')}
 				>
 					<Icon name="plus" />{m.episode_add()}
 				</button>
@@ -434,7 +454,7 @@
 				!isOn(state) && 'border-line'
 			]}
 		>
-			{#if state !== 'off'}<Icon name="check" />{/if}
+			{#if isOn(state)}<Icon name="check" />{/if}
 		</button>
 	</form>
 {/snippet}

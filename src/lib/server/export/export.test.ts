@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
-import { detectDateOrder, guessFields, toDays } from '#lib/domain/import.js';
+import { detectDateOrder, guessFields, parseDoses, toDays } from '#lib/domain/import.js';
 import { overwriteServerAsyncLocalStorage } from '#lib/paraglide/runtime.js';
 import { connect, type Db } from '../db/connect.js';
 import { readTables } from '../import/read-table.js';
@@ -11,7 +11,7 @@ import * as days from '../services/days.js';
 import { saveCondition, savePet, type Pet } from '../services/pets.js';
 import * as treatments from '../services/treatments.js';
 import { inLanguage } from './language.js';
-import { sections, toMarkdown } from './markdown.js';
+import { doseText, sections, toMarkdown } from './markdown.js';
 import { template, toCsv, toJson } from './tables.js';
 
 const period = { start: '2027-01-10', end: '2027-01-13', today: '2027-01-13' };
@@ -182,3 +182,12 @@ it('exports every record as JSON, without users', () => {
 	expect(data.treatmentSchedules).toHaveLength(1);
 	expect(Object.keys(data)).not.toContain('users');
 });
+
+it.each(['it', 'en'] as const)(
+	'writes large doses so that the import reads them (%s)',
+	(language) => {
+		const dose = { name: 'A', unit: 'UI', dose: 15000, slot: '08:00', taken: true };
+		const text = inLanguage(language, () => doseText(dose));
+		expect(parseDoses(text)?.[0].amount).toBe(15000);
+	}
+);

@@ -17,11 +17,14 @@
 
 	type Day = PageProps['data']['days'][number];
 	const locale = getLocale();
-	const format = (date: string, options: Intl.DateTimeFormatOptions) =>
-		new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(
-			new Date(`${date}T00:00:00Z`)
-		);
-	const month = $derived(format(data.start, { month: 'long', year: 'numeric' }));
+	const formatter = (options: Intl.DateTimeFormatOptions) => {
+		const format = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
+		return (date: string) => format.format(new Date(`${date}T00:00:00Z`));
+	};
+	const monthName = formatter({ month: 'long', year: 'numeric' });
+	const weekday = formatter({ weekday: 'short' });
+	const weekdayAndNumber = formatter({ weekday: 'short', day: 'numeric' });
+	const month = $derived(monthName(data.start));
 	const offset = $derived(daysBetween(mondayOf(data.start), data.start));
 	const monday = $derived(mondayOf(data.start));
 	const future = $derived(daysOf(data.start, data.lastDay).slice(data.days.length));
@@ -76,7 +79,7 @@
 		</div>
 		<div class="mt-3 grid grid-cols-7 gap-1 text-center">
 			{#each { length: 7 }, i}
-				<span class="text-xs text-muted">{format(addDays(monday, i), { weekday: 'short' })}</span>
+				<span class="text-xs text-muted">{weekday(addDays(monday, i))}</span>
 			{/each}
 			{#each { length: offset }, i (i)}<span></span>{/each}
 			{#each data.days as day (day.date)}
@@ -143,7 +146,7 @@
 									class="font-semibold text-accent underline"
 									href="{resolve('/')}?date={day.date}"
 								>
-									{format(day.date, { weekday: 'short', day: 'numeric' })}
+									{weekdayAndNumber(day.date)}
 								</a>
 								{#if !day.confirmed}
 									<span class="block text-xs text-muted">

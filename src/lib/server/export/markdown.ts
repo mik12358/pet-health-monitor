@@ -1,5 +1,6 @@
 import { daysBetween } from '#lib/domain/cycle.js';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
+import { perLocale } from '#lib/domain/per-locale.js';
 import { formatWeight } from '#lib/domain/weight.js';
 import {
 	ageLabel,
@@ -36,10 +37,10 @@ const table = (titles: string[], rows: (string | number)[][]) =>
 		.map((cells) => `| ${cells.join(' | ')} |`)
 		.join('\n');
 const list = (lines: string[]) => lines.map((line) => `- ${escape(line)}`).join('\n');
-export const number = (value: number) =>
-	new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, useGrouping: false }).format(
-		value
-	);
+const oneDecimal = perLocale(
+	(locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false })
+);
+export const number = (value: number) => oneDecimal(getLocale()).format(value);
 
 /**
  * The health record as text. It explains its own units and gaps, so that a language model does not
@@ -100,15 +101,26 @@ export function profileLines(db: Db, pet: Pet, today: LocalDate, show = asStored
 	return lines;
 }
 
-/** The treatments in force during the period: name, plan, first and last day, notes. */
-export function treatmentPlans(db: Db, pet: Pet, { start, end }: Period, show = asStored) {
-	const inPeriod = treatments(db, pet.id).filter(
-		(t) => t.startDate <= end && (!t.endDate || t.endDate >= start)
+/** The treatments in force during any of the periods, which are in order: name, plan, first and last day, notes. */
+export function treatmentPlans(
+	db: Db,
+	pet: Pet,
+	periods: Pick<Period, 'start' | 'end'>[],
+	show = asStored
+) {
+	// The doses are those of the whole span, which is all that the caller can count.
+	const span = { start: periods[0].start, end: periods[periods.length - 1].end };
+	const inPeriod = treatments(db, pet.id, span).filter((t) =>
+		periods.some(({ start, end }) => t.startDate <= end && (!t.endDate || t.endDate >= start))
 	);
 	return inPeriod.map((t) => {
-		// Every version of the plan that was in force during the period.
-		const versions = t.schedules.filter(
-			(s, i) => s.validFrom <= end && (!t.schedules[i + 1] || t.schedules[i + 1].validFrom > start)
+		// Every version of the plan that was in force then. The first also holds for earlier days.
+		const versions = t.schedules.filter((s, i) =>
+			periods.some(
+				({ start, end }) =>
+					(i === 0 || s.validFrom <= end) &&
+					(!t.schedules[i + 1] || t.schedules[i + 1].validFrom > start)
+			)
 		);
 		const plans = versions.map((s, i) =>
 			[
@@ -132,15 +144,17 @@ export function treatmentPlans(db: Db, pet: Pet, { start, end }: Period, show = 
 }
 
 function treatmentTable(db: Db, pet: Pet, period: Period) {
-	const rows = treatmentPlans(db, pet, period).map(({ treatment, name, plan, from, to, notes }) => {
-		const { taken, skipped, missing } = countDoses(
-			treatment,
-			period.start,
-			period.end,
-			period.today
-		);
-		return [name, plan, from, to, taken, skipped, missing, notes];
-	});
+	const rows = treatmentPlans(db, pet, [period]).map(
+		({ treatment, name, plan, from, to, notes }) => {
+			const { taken, skipped, missing } = countDoses(
+				treatment,
+				period.start,
+				period.end,
+				period.today
+			);
+			return [name, plan, from, to, taken, skipped, missing, notes];
+		}
+	);
 	if (!rows.length) return '';
 	const titles = [
 		m.md_medicine(),

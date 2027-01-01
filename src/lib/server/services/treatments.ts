@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, between, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 import { daysBetween, plannedTimes, progress, scheduleOn } from '#lib/domain/cycle.js';
 import { addDays, type LocalDate } from '#lib/domain/dates.js';
 import type { Db } from '../db/connect.js';
@@ -21,8 +21,21 @@ export function listMedications(db: Db) {
 	return db.select().from(medication).orderBy(asc(medication.name)).all();
 }
 
-/** Every treatment with its schedules, oldest first, and its recorded doses. */
-export function treatments(db: Db, petId: string) {
+function groupByTreatment<T extends { treatmentId: string }>(rows: T[]) {
+	const groups = new Map<string, T[]>();
+	for (const row of rows) {
+		const group = groups.get(row.treatmentId);
+		if (group) group.push(row);
+		else groups.set(row.treatmentId, [row]);
+	}
+	return groups;
+}
+
+/**
+ * Every treatment with its schedules, oldest first, and its recorded doses: all of them, or only
+ * those of a period, which is much less to read.
+ */
+export function treatments(db: Db, petId: string, period?: { start: LocalDate; end: LocalDate }) {
 	const rows = db
 		.select({
 			id: treatment.id,
@@ -46,11 +59,22 @@ export function treatments(db: Db, petId: string) {
 		.where(inArray(treatmentSchedule.treatmentId, ids))
 		.orderBy(asc(treatmentSchedule.validFrom))
 		.all();
-	const doses = db.select().from(doseLog).where(inArray(doseLog.treatmentId, ids)).all();
+	const doses = db
+		.select()
+		.from(doseLog)
+		.where(
+			and(
+				inArray(doseLog.treatmentId, ids),
+				period && between(doseLog.date, period.start, period.end)
+			)
+		)
+		.all();
+	const schedulesOf = groupByTreatment(schedules);
+	const dosesOf = groupByTreatment(doses);
 	return rows.map((row) => ({
 		...row,
-		schedules: schedules.filter((s) => s.treatmentId === row.id),
-		doses: doses.filter((d) => d.treatmentId === row.id)
+		schedules: schedulesOf.get(row.id) ?? [],
+		doses: dosesOf.get(row.id) ?? []
 	}));
 }
 
@@ -96,10 +120,10 @@ export type DoseState = 'recorded' | 'suggested' | 'skipped' | 'off';
 
 /** The doses of one day: those planned, and any recorded that the plan no longer has. */
 export function dosesOn(db: Db, petId: string, date: LocalDate, confirmed: boolean) {
-	return treatments(db, petId)
+	return treatments(db, petId, { start: date, end: date })
 		.flatMap((t) => {
 			const schedule = scheduleOn(t.schedules, date);
-			const logged = t.doses.filter((d) => d.date === date);
+			const logged = t.doses;
 			const slots = new Set([...plannedTimes(t, schedule, date), ...logged.map((d) => d.slot)]);
 			return [...slots].map((slot) => {
 				const saved = logged.find((d) => d.slot === slot);
@@ -208,6 +232,24 @@ function completePlan(
 	}
 }
 
+/**
+ * Doses recorded from `today` on follow a new time, as meals do. Otherwise the new time would be
+ * suggested too, and count as a second dose when the day ends. With more or fewer times than before
+ * nobody can tell which is which, so the doses stay where they are.
+ */
+function moveDoses(db: Db, treatmentId: string, from: string[], to: string[], today: LocalDate) {
+	if (from.length !== to.length) return;
+	const mine = and(eq(doseLog.treatmentId, treatmentId), gte(doseLog.date, today));
+	const doses = db.select().from(doseLog).where(mine).all();
+	const moved = doses.flatMap((dose) => {
+		const slot = to[from.indexOf(dose.slot)];
+		return slot && slot !== dose.slot ? [{ ...dose, slot }] : [];
+	});
+	// All out before any goes back, because two times can swap places.
+	for (const { id } of moved) db.delete(doseLog).where(eq(doseLog.id, id)).run();
+	for (const dose of moved) db.insert(doseLog).values(dose).onConflictDoNothing().run();
+}
+
 export function saveTreatment(
 	db: Db,
 	petId: string,
@@ -245,6 +287,7 @@ export function saveTreatment(
 			latest.everyDays === everyDays &&
 			latest.times.join() === times.join();
 		if (unchanged) return id;
+		moveDoses(inside, id, latest.times, times, today);
 		// With nothing recorded there is no past to protect, so the plan itself is corrected.
 		if (old.doses.length === 0 || latest.validFrom >= today) {
 			tx.update(treatmentSchedule)

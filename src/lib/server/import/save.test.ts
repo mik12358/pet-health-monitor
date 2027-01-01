@@ -18,6 +18,7 @@ import {
 import * as days from '../services/days.js';
 import * as treatments from '../services/treatments.js';
 import { addDays } from '#lib/domain/dates.js';
+import { addMeal } from '../services/defaults.js';
 import { savePet } from '../services/pets.js';
 import * as imports from './save.js';
 
@@ -244,4 +245,42 @@ it('knows how a treatment ends also when the last day is left as it is', () => {
 	last.doses[0].until = '2027-03-16';
 	run('skip', list);
 	expect(cycles().at(-1)).toEqual(['Farmaco B', '2027-03-07', '2027-03-16', 3, 0]);
+});
+
+it('does not add the usual meals to those of the file when the day ends', () => {
+	const usual = { food: 'Usual', kind: 'wet', grams: 80, moment: '08:00', startsOn: true } as const;
+	addMeal(db, petId, usual);
+	days.count(db, petId, TODAY, 'pee', 'add');
+	days.touch(db, petId, TODAY, TODAY);
+	const before = everything();
+	run('complete', [imported(TODAY)]);
+	const id = imports.lastImport(db, petId)!.id;
+	imports.undoImport(db, petId, id);
+	expect(everything()).toEqual(before);
+
+	run('complete', [imported(TODAY)]);
+	days.closeDays(db, addDays(TODAY, 1));
+	const given = days.getDay(db, petId, TODAY).meals.filter(({ state }) => state === 'recorded');
+	expect(given.map((m) => m.food)).toEqual(['Tuna']);
+});
+
+it('keeps an imported day that holds something added by hand', () => {
+	run('skip', [imported(NEW)]);
+	days.addEpisode(db, petId, NEW, { type: 'vomit', time: '05:00', severity: null, notes: null });
+	imports.undoImport(db, petId, imports.lastImport(db, petId)!.id);
+	expect(view(NEW)).toMatchObject({ pee: null, freeNote: '', meals: [], episodes: 1 });
+	expect(days.getDay(db, petId, NEW).confirmed).toBe(true);
+});
+
+it('ends a treatment before the next one of the same medicine', () => {
+	const dose = { name: 'A', slot: '08:00', amount: 1, unit: 'ml', taken: true };
+	run('skip', [
+		imported('2027-01-01', { doses: [{ ...dose, until: '2027-02-28' }] }),
+		imported('2027-02-01', { doses: [dose] })
+	]);
+	const list = treatments.overview(db, petId, TODAY);
+	expect(list.map(({ startDate, endDate }) => [startDate, endDate])).toEqual([
+		['2027-01-01', '2027-01-31'],
+		['2027-02-01', '2027-02-28']
+	]);
 });
