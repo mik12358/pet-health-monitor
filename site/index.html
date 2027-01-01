@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Pet Health Monitor, your cat’s health day by day</title>
+		<meta
+			name="description"
+			content="Meals, medicines, pee, poop, weight and episodes in a diary you fill in with a few taps. It lives on your own server, in English and Italian."
+		/>
+		<meta name="theme-color" content="#a9d3ea" />
+		<link rel="canonical" href="https://mik12358.github.io/pet-health-monitor/" />
+		<link rel="alternate" hreflang="en" href="https://mik12358.github.io/pet-health-monitor/" />
+		<link rel="alternate" hreflang="it" href="https://mik12358.github.io/pet-health-monitor/it/" />
+		<link
+			rel="alternate"
+			hreflang="x-default"
+			href="https://mik12358.github.io/pet-health-monitor/"
+		/>
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="Pet Health Monitor" />
+		<meta
+			property="og:description"
+			content="Meals, medicines, pee, poop, weight and episodes in a diary you fill in with a few taps. It lives on your own server, in English and Italian."
+		/>
+		<meta property="og:url" content="https://mik12358.github.io/pet-health-monitor/" />
+		<meta
+			property="og:image"
+			content="https://mik12358.github.io/pet-health-monitor/images/en-preview.png"
+		/>
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="icon" href="images/icon.svg" type="image/svg+xml" />
+		<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="stylesheet" href="style.css" />
+		<script src="script.js" defer></script>
+	</head>
+	<body>
+		<header class="sky" id="top">
+			<nav class="wrap bar" aria-label="Navigation">
+				<a class="brand" href="#top"
+					><img src="images/icon.svg" width="42" height="42" alt="" />Pet Health Monitor</a
+				>
+				<div class="links">
+					<a href="#today">Try Today</a>
+					<a href="#charts">Charts</a>
+					<a href="#features">Features</a>
+					<a href="#install">Install</a>
+				</div>
+				<a class="lang" href="it/" hreflang="it" lang="it" aria-label="Italiano">IT</a>
+				<a class="cta plain" href="https://buymeacoffee.com/mich12358">Buy me a coffee</a>
+			</nav>
+			<div class="wrap hero">
+				<div class="words">
+					<h1>Your cat’s health, day by day</h1>
+					<p class="lead">
+						Meals, medicines, pee, poop, weight and episodes in a diary you fill in with a few taps.
+						It lives on your own server, in English and Italian.
+					</p>
+					<div class="choices">
+						<a class="cta" href="#install">Install with Docker</a>
+						<a class="cta plain" href="https://github.com/mik12358/pet-health-monitor"
+							>View on GitHub</a
+						>
+					</div>
+					<p class="small">Free and open source, MIT licence.</p>
+				</div>
+				<svg class="cat" aria-hidden="true" viewBox="9 12 46 43">
+					<clipPath id="face">
+						<path d="M13 14l11 7h16l11-7 1 21c0 12-9 20-20 20s-20-8-20-20z" />
+					</clipPath>
+					<g clip-path="url(#face)">
+						<path d="M10 10h44v48H10z" fill="#fffaf5" />
+						<path
+							d="M10 10h20.5v11c0 5-2.5 8-2.5 13 0 5-2 7.5-5 9.5-3 2-5.5 4-13 3z"
+							fill="#1f2624"
+						/>
+						<path
+							d="M54 10H33.5v11c0 5 2.5 7 2.5 11.5 0 4.5 2.5 8 7 8 4 0 6-2 11-2z"
+							fill="#1f2624"
+						/>
+					</g>
+					<path d="M17 20l6 4-5 5zM47 20l-6 4 5 5z" fill="#f2a9a0" />
+					<ellipse cx="24" cy="35.5" rx="3.3" ry="3.8" fill="#d3d460" />
+					<ellipse cx="40" cy="35.5" rx="3.3" ry="3.8" fill="#d3d460" />
+					<g id="pupils">
+						<ellipse cx="24" cy="35.5" rx="1.7" ry="2.9" fill="#14211f" />
+						<ellipse cx="40" cy="35.5" rx="1.7" ry="2.9" fill="#14211f" />
+						<circle cx="24.9" cy="34" r=".9" fill="#fff" />
+						<circle cx="40.9" cy="34" r=".9" fill="#fff" />
+					</g>
+					<path
+						d="M28.3 48c1.5.3 3-.2 3.7-1.3.7 1.1 2.2 1.6 3.7 1.3.3 2.6-1.4 4.3-3.7 4.3s-4-1.7-3.7-4.3z"
+						fill="#1f2624"
+					/>
+					<path d="M29 41.5h6L32 45z" fill="#e88f8a" />
+					<path
+						d="M32 44.5V47M32 47c-1.3 1.7-4.6 1.7-6-.5M32 47c1.3 1.7 4.6 1.7 6-.5"
+						fill="none"
+						stroke="#1f2624"
+						stroke-width="1.1"
+						stroke-linecap="round"
+					/>
+				</svg>
+			</div>
+			<div class="wrap window">
+				<svg class="paw" aria-hidden="true" viewBox="0 0 60 44">
+					<path
+						d="M3 20C3 6 14 1 30 1s27 5 27 19c0 15-8 23-27 23S3 35 3 20z"
+						fill="#fffaf5"
+						stroke="#d9e3e2"
+						stroke-width="1"
+					/>
+					<path d="M21 42V29M39 42V29" stroke="#1f2624" stroke-width="2" stroke-linecap="round" />
+				</svg>
+				<svg class="paw" aria-hidden="true" viewBox="0 0 60 44">
+					<path
+						d="M3 20C3 6 14 1 30 1s27 5 27 19c0 15-8 23-27 23S3 35 3 20z"
+						fill="#fffaf5"
+						stroke="#d9e3e2"
+						stroke-width="1"
+					/>
+					<path d="M21 42V29M39 42V29" stroke="#1f2624" stroke-width="2" stroke-linecap="round" />
+				</svg>
+				<picture class="screen"
+					><source
+						media="(max-width: 640px)"
+						srcset="images/en-today-ph.webp"
+						width="780"
+						height="1688" />
+					<img
+						src="images/en-today-pc.webp"
+						width="1920"
+						height="1290"
+						alt="The Today panel, with the meals, medicines, pee, poop and weight of the day"
+				/></picture>
+			</div>
+		</header>
+		<main>
+			<section class="soft" id="today">
+				<p class="wrap caption">Real screenshots of the app. The cat and the data are invented.</p>
+				<div class="wrap band pair">
+					<div>
+						<h2>Open it, tap, done</h2>
+						<p class="lead">
+							The usual meals and medicines are already marked, each with its time. You only tap
+							what went differently today.
+						</p>
+						<p class="lead">Every change saves itself, even without a connection.</p>
+						<p class="hint">Try it here: tap a meal or the buttons.</p>
+					</div>
+					<div class="today">
+						<div class="top">
+							<img src="images/icon.svg" width="60" height="60" alt="" />
+							<div><strong>Today</strong>Milo, 6 years old</div>
+						</div>
+						<button type="button" class="meal" data-state="usual" aria-pressed="true">
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="3"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+							><span>Wet chicken<small>08:00, 85 g</small></span>
+						</button>
+						<button type="button" class="meal" data-state="usual" aria-pressed="true">
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="3"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+							><span>Dry food<small>13:00, 30 g</small></span>
+						</button>
+						<button type="button" class="meal" data-state="usual" aria-pressed="true">
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="3"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+							><span>Antibiotic<small>08:00, day 7 of 14</small></span>
+						</button>
+						<div class="count">
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M12 3.5c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 2.5-6.3 6-10.5z" />
+							</svg>
+							<div>Pee<small>Recorded</small></div>
+							<button type="button" aria-label="Remove: Pee">
+								<svg
+									aria-hidden="true"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M5 12h14" />
+								</svg></button
+							><output>2</output
+							><button type="button" aria-label="Add: Pee">
+								<svg
+									aria-hidden="true"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M12 5v14M5 12h14" />
+								</svg>
+							</button>
+						</div>
+						<div class="count">
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path
+									d="M10.5 9c-1.5-2 .5-3.5 1.5-5.5 2 1.5 2.5 3.5 1.5 5.5M8.5 13.5a2.25 2.25 0 0 1 0-4.5h7a2.25 2.25 0 0 1 0 4.5M6.5 19.5a3 3 0 0 1 0-6h11a3 3 0 0 1 0 6z"
+								/>
+							</svg>
+							<div>Poop<small>Recorded</small></div>
+							<button type="button" aria-label="Remove: Poop">
+								<svg
+									aria-hidden="true"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M5 12h14" />
+								</svg></button
+							><output>1</output
+							><button type="button" aria-label="Add: Poop">
+								<svg
+									aria-hidden="true"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M12 5v14M5 12h14" />
+								</svg>
+							</button>
+						</div>
+						<div class="episodes">
+							Episodes <button type="button" aria-pressed="false">Vomiting</button>
+							<button type="button" aria-pressed="false">Sneezing</button>
+						</div>
+					</div>
+				</div>
+			</section>
+			<section class="teal band" id="charts">
+				<div class="wrap">
+					<div class="pair">
+						<h2>Spot changes sooner</h2>
+						<p class="lead">
+							Weight, pee, poop, food and episodes become clear charts, with the average of the last
+							seven days. Treatments sit right under the weight, so you can see what changed
+							together.
+						</p>
+					</div>
+					<picture class="screen"
+						><source
+							media="(max-width: 640px)"
+							srcset="images/en-charts-ph.webp"
+							width="780"
+							height="1688" />
+						<img
+							src="images/en-charts-pc.webp"
+							width="1920"
+							height="1290"
+							alt="The Charts page with weight, treatments and pee over the last 30 days"
+							loading="lazy"
+					/></picture>
+				</div>
+			</section>
+			<section class="wrap band" id="features">
+				<h2>From the diary to the vet</h2>
+				<div class="cards">
+					<article>
+						<figure>
+							<img src="images/en-treat.webp" width="780" height="1688" alt="" loading="lazy" />
+						</figure>
+						<h3>Treatments, to the last day</h3>
+						<p>Doses, times and days left. If the vet extends the course, it takes one tap.</p>
+					</article>
+					<article>
+						<figure>
+							<img src="images/en-history.webp" width="780" height="1688" alt="" loading="lazy" />
+						</figure>
+						<h3>Every day in the history</h3>
+						<p>
+							The month calendar marks episodes and notes. You can open and correct any past day.
+						</p>
+					</article>
+					<article>
+						<figure>
+							<img src="images/en-pdf.webp" width="720" height="1025" alt="" loading="lazy" />
+						</figure>
+						<h3>A PDF for the vet</h3>
+						<p>Choose the months and download charts, history and medicines day by day.</p>
+					</article>
+				</div>
+			</section>
+			<section class="soft band">
+				<div class="wrap">
+					<h2>Made for your home</h2>
+					<ul class="facts">
+						<li>
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6" />
+							</svg>
+							<div>
+								<h3>Your data stays with you</h3>
+								<p>Database and photos are on your server. No outside account.</p>
+							</div>
+						</li>
+						<li>
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M7 3h10v18H7zM11 18h2" />
+							</svg>
+							<div>
+								<h3>Installs on the phone</h3>
+								<p>It opens from the Home Screen and records even without a connection.</p>
+							</div>
+						</li>
+						<li>
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M4 5h16v14H4zM4 10h16M10 5v14" />
+							</svg>
+							<div>
+								<h3>Starts from the diary you have</h3>
+								<p>Imports Excel and CSV files, with a preview and an undo.</p>
+							</div>
+						</li>
+						<li>
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path
+									d="M5 7c0-4 14-4 14 0v10c0 4-14 4-14 0zM5 7c0 4 14 4 14 0M5 12c0 4 14 4 14 0"
+								/>
+							</svg>
+							<div>
+								<h3>A copy every night</h3>
+								<p>It keeps the last 30 days of database and photos.</p>
+							</div>
+						</li>
+						<li>
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path
+									d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-7 12-7 12 0M16 5a3 3 0 0 1 0 6M17.5 14c2.5.6 3.5 3 3.5 6"
+								/>
+							</svg>
+							<div>
+								<h3>For the whole family</h3>
+								<p>Each person signs in to the same diary.</p>
+							</div>
+						</li>
+						<li>
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7" />
+							</svg>
+							<div>
+								<h3>Leave whenever you like</h3>
+								<p>Exports to PDF, Markdown, CSV and JSON.</p>
+							</div>
+						</li>
+					</ul>
+				</div>
+			</section>
+			<section class="sky band" id="install">
+				<div class="wrap pair">
+					<div>
+						<h2>Three commands to start</h2>
+						<p class="lead">You need Docker and its Compose plugin, for example on Debian.</p>
+						<p class="lead">Then open http://server-address:8080 and create the first user.</p>
+						<a class="cta" href="https://github.com/mik12358/pet-health-monitor/blob/main/README.md"
+							>Read the full guide</a
+						>
+					</div>
+					<ol class="steps">
+						<li>
+							1. Download the project
+							<pre>
+git clone https://github.com/mik12358/pet-health-monitor.git
+cd pet-health-monitor</pre>
+						</li>
+						<li>
+							2. Choose ports, address and time zone
+							<pre>cp .env.example .env</pre>
+						</li>
+						<li>
+							3. Start it
+							<pre>docker compose up -d --build</pre>
+						</li>
+					</ol>
+				</div>
+			</section>
+			<section class="cream">
+				<div class="wrap support">
+					<div>
+						<h2>Is it useful? Buy me a coffee</h2>
+						<p class="lead">
+							Pet Health Monitor is free, with no ads and no subscriptions. A coffee helps keep it
+							going.
+						</p>
+					</div>
+					<a class="cta coffee" href="https://buymeacoffee.com/mich12358">Buy me a coffee</a>
+				</div>
+			</section>
+		</main>
+		<footer>
+			<div class="wrap">
+				<div>
+					<p>It is a diary: it makes no diagnosis and does not replace the vet.</p>
+					<p>© 2026 mik12358</p>
+				</div>
+				<nav aria-label="GitHub">
+					<a href="https://github.com/mik12358/pet-health-monitor">Source code</a>
+					<a href="https://github.com/mik12358/pet-health-monitor/issues">Issues and ideas</a>
+					<a href="https://github.com/mik12358/pet-health-monitor/blob/main/LICENSE">MIT licence</a>
+				</nav>
+			</div>
+		</footer>
+	</body>
+</html>
