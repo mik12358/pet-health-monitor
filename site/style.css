@@ -306,6 +306,9 @@ footer :focus-visible {
 	line-height: 1.3;
 	text-align: left;
 }
+.meal:last-child {
+	border-bottom: 0;
+}
 .meal svg {
 	flex: none;
 	width: 44px;
@@ -370,7 +373,8 @@ footer :focus-visible {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px;
-	padding-top: 14px;
+	padding-block: 14px;
+	border-bottom: 1px solid var(--line);
 	font-weight: 700;
 }
 .episodes button {
