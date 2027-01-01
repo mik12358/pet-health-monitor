@@ -26,7 +26,7 @@ _Mochi e tutti i dati di queste immagini sono inventati._
 
 - **Una giornata in pochi tocchi.** I pasti, le medicine e le note di sempre sono già lì, ognuno con la sua ora. Cambi solo ciò che è andato diversamente: ogni modifica si salva da sola.
 - **Zero non è "non lo so".** "Oggi niente cacca" e "nessuno l'ha scritto" sono due cose diverse, nel diario e nei grafici.
-- **Cure facili da seguire.** Dosi, orari e durata di ogni ciclo, con il giorno a cui sei e quanti ne mancano. Anche le dosi saltate vengono contate.
+- **Cure facili da seguire.** Dosi, orari e durata di ogni ciclo, con il giorno a cui sei e quanti ne mancano. Anche le dosi saltate vengono contate. Scegli tu se una medicina è già spuntata in Oggi, da confermare o al bisogno.
 - **Episodi con un tocco.** Vomito, starnuti o quello che scegli tu, con l'ora già scritta. Intensità e note si possono aggiungere dopo.
 - **Grafici che rispondono alle domande.** Il peso accanto ai periodi di cura, il cibo, le pipì, le cacche e gli episodi, per una settimana, un anno o tutto.
 - **Un PDF per il veterinario.** Scegli i mesi e ottieni grafici, storico e medicine giorno per giorno.
