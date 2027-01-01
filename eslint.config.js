@@ -37,8 +37,8 @@ export default defineConfig(
 		}
 	},
 	{
-		// Plain scripts that run inside the container, outside the TypeScript project.
-		files: ['scripts/*.js'],
+		// Plain scripts of the public site and the container, outside the TypeScript project.
+		files: ['scripts/*.js', 'site/*.js'],
 		extends: [ts.configs.disableTypeChecked],
 		languageOptions: { parserOptions: { projectService: false } }
 	}

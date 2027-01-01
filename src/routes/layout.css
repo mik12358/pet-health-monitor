@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The public site has its own styles. */
+@source not '../../site';
 @import '@fontsource-variable/figtree';
 
 @theme inline {
