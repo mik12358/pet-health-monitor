@@ -66,6 +66,18 @@ test('records a whole day and keeps it', async ({ page }) => {
 	await expect(page.getByLabel('Scrivi una nota')).toHaveValue('Ha dormito molto');
 });
 
+test('shows medicines, pee, poop, weight and notes before the meals', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.locator('main .heading')).toHaveText([
+		'Medicine e integratori',
+		'Pipì',
+		'Cacche',
+		'Peso',
+		'Note ed episodi',
+		'Pasti'
+	]);
+});
+
 test('fills in an earlier day and never a future one', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('link', { name: 'Giorno successivo' })).toHaveCount(0);
@@ -118,9 +130,11 @@ test('shows two columns on a computer', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/');
 	const meals = await page.getByRole('heading', { name: 'Pasti' }).boundingBox();
-	const pee = await counter(page, 'Pipì').boundingBox();
-	expect(pee!.x).toBeGreaterThan(meals!.x + 300);
-	expect(Math.abs(pee!.y - meals!.y)).toBeLessThan(20);
+	const medicines = await page
+		.getByRole('heading', { name: 'Medicine e integratori' })
+		.boundingBox();
+	expect(meals!.x).toBeGreaterThan(medicines!.x + 300);
+	expect(Math.abs(meals!.y - medicines!.y)).toBeLessThan(20);
 });
 
 test('shows what is wrong only where it is wrong', async ({ page }) => {

@@ -184,63 +184,6 @@
 <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
 	<div class="flex flex-col gap-8">
 		<section>
-			<h2 class="heading">{m.meals()}</h2>
-			{#if day.meals.length === 0}
-				<p class="mt-2 text-muted">{m.meals_empty()}</p>
-				<a class="button-quiet -ml-3" href={resolve('/settings/defaults')}>{m.defaults()}</a>
-			{/if}
-			<ul class="mt-2">
-				{#each day.meals as item (item.key)}
-					<li class="border-b border-line">
-						<div class="flex min-h-16 items-center gap-3">
-							{#if item.defaultMealId}
-								{@render toggle(
-									item.defaultMealId,
-									[item.food, labelOf(momentLabels, item.moment)].filter(Boolean).join(', '),
-									item.state
-								)}
-							{:else}
-								<span class="round bg-accent text-on-accent"><Icon name="check" /></span>
-							{/if}
-							<button
-								class="min-h-14 flex-1 cursor-pointer text-left"
-								aria-label={m.amounts_edit({ food: `${item.food}, ${mealDetail(item)}` })}
-								id="edit-{item.key}"
-								aria-expanded={editing === item.key}
-								onclick={() => toggleForm(item.key)}
-							>
-								<span class={['block font-semibold', item.state === 'off' && 'text-muted']}>
-									{item.food}
-								</span>
-								<span class="block text-sm text-muted">{mealDetail(item)}</span>
-							</button>
-						</div>
-						{#if editing === item.key}{@render amountsForm(item)}{/if}
-					</li>
-				{/each}
-			</ul>
-			{#if editing === 'meal'}
-				<form
-					onsubmit={submit}
-					method="POST"
-					action="?/extraMeal"
-					{@attach focusFirst}
-					class="flex flex-col gap-3 py-4"
-					data-closes
-				>
-					{@render dateField()}
-					<MealFields {foods} values={{ moment: now() }} />
-					<FormMessage message={problem?.message} />
-					{@render formButtons()}
-				</form>
-			{:else}
-				<button class="button-quiet mt-2 -ml-3" id="edit-meal" onclick={() => toggleForm('meal')}>
-					<Icon name="plus" />{m.meal_add()}
-				</button>
-			{/if}
-		</section>
-
-		<section>
 			<h2 class="heading">{m.medicines()}</h2>
 			{#if day.doses.length === 0}
 				<p class="mt-2 text-muted">{m.medicines_empty()}</p>
@@ -278,9 +221,7 @@
 				{/each}
 			</ul>
 		</section>
-	</div>
 
-	<div class="flex flex-col gap-8">
 		<div>
 			<Counter counter="pee" label={m.pee()} date={day.date} value={day.pee} />
 			<Counter counter="poop" label={m.poop()} date={day.date} value={day.poop} />
@@ -410,6 +351,65 @@
 					onclick={() => toggleForm('episode')}
 				>
 					<Icon name="plus" />{m.episode_add()}
+				</button>
+			{/if}
+		</section>
+	</div>
+
+	<div class="flex flex-col gap-8">
+		<section>
+			<h2 class="heading">{m.meals()}</h2>
+			{#if day.meals.length === 0}
+				<p class="mt-2 text-muted">{m.meals_empty()}</p>
+				<a class="button-quiet -ml-3" href={resolve('/settings/defaults')}>{m.defaults()}</a>
+			{/if}
+			<ul class="mt-2">
+				{#each day.meals as item (item.key)}
+					<li class="border-b border-line">
+						<div class="flex min-h-16 items-center gap-3">
+							{#if item.defaultMealId}
+								{@render toggle(
+									item.defaultMealId,
+									[item.food, labelOf(momentLabels, item.moment)].filter(Boolean).join(', '),
+									item.state
+								)}
+							{:else}
+								<span class="round bg-accent text-on-accent"><Icon name="check" /></span>
+							{/if}
+							<button
+								class="min-h-14 flex-1 cursor-pointer text-left"
+								aria-label={m.amounts_edit({ food: `${item.food}, ${mealDetail(item)}` })}
+								id="edit-{item.key}"
+								aria-expanded={editing === item.key}
+								onclick={() => toggleForm(item.key)}
+							>
+								<span class={['block font-semibold', item.state === 'off' && 'text-muted']}>
+									{item.food}
+								</span>
+								<span class="block text-sm text-muted">{mealDetail(item)}</span>
+							</button>
+						</div>
+						{#if editing === item.key}{@render amountsForm(item)}{/if}
+					</li>
+				{/each}
+			</ul>
+			{#if editing === 'meal'}
+				<form
+					onsubmit={submit}
+					method="POST"
+					action="?/extraMeal"
+					{@attach focusFirst}
+					class="flex flex-col gap-3 py-4"
+					data-closes
+				>
+					{@render dateField()}
+					<MealFields {foods} values={{ moment: now() }} />
+					<FormMessage message={problem?.message} />
+					{@render formButtons()}
+				</form>
+			{:else}
+				<button class="button-quiet mt-2 -ml-3" id="edit-meal" onclick={() => toggleForm('meal')}>
+					<Icon name="plus" />{m.meal_add()}
 				</button>
 			{/if}
 		</section>
