@@ -36,6 +36,7 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'Storico e grafici',
 			points: [
 				'Nello Storico un bordo tratteggiato indica un giorno in corso o incompleto. Tocca un giorno per aprirlo.',
+				'Lo Storico non elenca il cibo. Per vederlo spunta Mostra il cibo mangiato: la scelta resta su questo dispositivo.',
 				'Nei Grafici le fasce grigie sono giorni non registrati, che non contano mai come zero.',
 				'Se un cibo importato risulta Altro, aggiungilo una volta scegliendo il tipo giusto: vale anche per i giorni passati.',
 				"L'app mostra i dati e non fa diagnosi. Per ogni dubbio chiedi al veterinario."
@@ -92,6 +93,7 @@ export const guide: Record<Locale, Section[]> = {
 			title: 'History and charts',
 			points: [
 				'In History a dashed border marks a day in progress or incomplete. Tap a day to open it.',
+				'History does not list the food. To see it, tick Show the food eaten: the choice stays on this device.',
 				'In Charts the grey bands are days that were not recorded. They never count as zero.',
 				'If an imported food is shown as Other, add it once with the right type: it applies to past days too.',
 				'The app shows data and makes no diagnosis. For any doubt ask your vet.'

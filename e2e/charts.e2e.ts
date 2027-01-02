@@ -63,9 +63,24 @@ test('browses and filters the history', async ({ page }) => {
 	await page.goto('/history?month=2025-03');
 	const days = chart(page, 'Giorni del mese');
 	await expect(days.getByRole('link')).toHaveCount(31);
-	await page.getByLabel('Mostra').selectOption('Con episodi');
+
+	// Food appears only when asked for, and the choice outlives a reload.
+	const food = days.getByText('Umido renal').filter({ visible: true });
+	const showFood = page.getByLabel('Mostra il cibo mangiato');
+	await expect(showFood).not.toBeChecked();
+	await expect(food).toHaveCount(0);
+	await showFood.check();
+	await expect(food).toHaveCount(2);
+	await page.reload();
+	await expect(showFood).toBeChecked();
+	await expect(food).toHaveCount(2);
+	await showFood.uncheck();
+	await expect(food).toHaveCount(0);
+
+	const filter = page.getByRole('combobox', { name: 'Mostra' });
+	await filter.selectOption('Con episodi');
 	await expect(days.getByRole('link')).toHaveText(['mer 5']);
-	await page.getByLabel('Mostra').selectOption('Con il peso');
+	await filter.selectOption('Con il peso');
 	await expect(days.getByRole('link')).toHaveText(['gio 6', 'lun 3']);
 
 	await page.getByRole('link', { name: 'Mese precedente' }).click();

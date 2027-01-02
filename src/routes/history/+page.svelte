@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { marks } from '#lib/components/charts/marks.js';
 	import MarkLegend from '#lib/components/charts/MarkLegend.svelte';
@@ -38,6 +39,12 @@
 	};
 	let filter = $state('all');
 	const shown = $derived(data.days.filter(filters[filter]).reverse());
+
+	// Food stays hidden until asked for, and this browser remembers the choice.
+	let showFood = $state(untrack(() => data.showFood));
+	const rememberFood = () => {
+		document.cookie = `history-food=${showFood ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+	};
 
 	const meals = (day: Day) =>
 		day.meals
@@ -127,6 +134,15 @@
 				</select>
 			</label>
 		</div>
+		<label class="mt-3 flex min-h-11 w-fit items-center gap-3">
+			<input
+				type="checkbox"
+				class="size-5 accent-accent"
+				bind:checked={showFood}
+				onchange={rememberFood}
+			/>
+			{m.history_show_food()}
+		</label>
 		{#if shown.length}
 			<table class="mt-3 w-full text-left text-sm tabular-nums">
 				<thead>
@@ -134,11 +150,12 @@
 						{#each [m.field_date(), m.pee(), m.poop(), m.weight()] as title (title)}
 							<th class="py-2 pr-3">{title}</th>
 						{/each}
-						<th class="hidden py-2 pr-3 lg:table-cell">{m.food()}</th>
+						{#if showFood}<th class="hidden py-2 pr-3 lg:table-cell">{m.food()}</th>{/if}
 						<th class="hidden py-2 lg:table-cell">{m.notes_and_episodes()}</th>
 					</tr>
 				</thead>
 				{#each shown as day (day.date)}
+					{const food = $derived(showFood ? meals(day) : '')}
 					<tbody class="border-b border-line align-top">
 						<tr>
 							<th class="py-2 pr-3 font-normal whitespace-nowrap">
@@ -157,13 +174,15 @@
 							<td class="py-2 pr-3">{day.pee ?? '–'}</td>
 							<td class="py-2 pr-3">{day.poop ?? '–'}</td>
 							<td class="py-2 pr-3">{day.weight ? formatWeight(day.weight, locale) : '–'}</td>
-							<td class="hidden py-2 pr-3 lg:table-cell">{meals(day) || '–'}</td>
+							{#if showFood}
+								<td class="hidden py-2 pr-3 lg:table-cell">{food || '–'}</td>
+							{/if}
 							<td class="hidden py-2 lg:table-cell">{events(day) || '–'}</td>
 						</tr>
-						{#if meals(day) || events(day)}
+						{#if food || events(day)}
 							<tr class="lg:hidden">
 								<td colspan="4" class="pb-3 text-muted">
-									{[meals(day), events(day)].filter(Boolean).join(' · ')}
+									{[food, events(day)].filter(Boolean).join(' · ')}
 								</td>
 							</tr>
 						{/if}
