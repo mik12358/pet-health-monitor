@@ -338,6 +338,7 @@
 	"filter_incomplete": "To complete",
 	"history_none": "No day matches the filter.",
 	"history_days": "Days of the month",
+	"history_show_food": "Show the food eaten",
 	"sync_offline": "No connection",
 	"sync_explain": "You can go on recording in Today: changes are sent by themselves as soon as the server answers. The other pages need the server.",
 	"sync_waiting": "Changes to send: {count}.",

@@ -6,7 +6,7 @@ import { requirePet } from '#lib/server/services/pets.js';
 import { pastOrToday, today } from '#lib/server/today.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ url }) => {
+export const load: PageServerLoad = ({ url, cookies }) => {
 	const { db, pet } = requirePet();
 	const now = today();
 	const asked = pastOrToday.safeParse(`${url.searchParams.get('month')}-01`);
@@ -16,6 +16,7 @@ export const load: PageServerLoad = ({ url }) => {
 	const end = lastDay > now ? now : lastDay;
 	const recorded = new Map(recordedDays(db, pet.id, start, end).map((day) => [day.date, day]));
 	return {
+		showFood: cookies.get('history-food') === '1',
 		start,
 		lastDay,
 		previous: addDays(start, -1).slice(0, 7),

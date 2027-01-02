@@ -338,6 +338,7 @@
 	"filter_incomplete": "Da completare",
 	"history_none": "Nessun giorno corrisponde al filtro.",
 	"history_days": "Giorni del mese",
+	"history_show_food": "Mostra il cibo mangiato",
 	"sync_offline": "Senza connessione",
 	"sync_explain": "Puoi continuare a registrare in Oggi: le modifiche partono da sole appena il server risponde. Le altre pagine hanno bisogno del server.",
 	"sync_waiting": "Modifiche da inviare: {count}.",
